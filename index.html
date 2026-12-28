@@ -329,8 +329,14 @@
       const rr = (typeof r === 'number') ? String(r.toFixed(1)).replace('.', ',') : String(r);
       return rr + (n != null ? ' (' + n + ' avaliações)' : '');
     }
-    function hasText(v){ return v != null && String(v).trim() !== '' && String(v).trim().toLowerCase() !== 'não informado'; }
-    function display(v){ return hasText(v) ? String(v) : 'Não informado'; }
+    function hasText(v){
+      if (v == null) return false;
+      const s = String(v).trim();
+      if (!s) return false;
+      const n = s.toLowerCase();
+      return n !== 'não informado' && n !== 'nao informado' && n !== 'n\u00e3o informado';
+    }
+    function display(v){ return hasText(v) ? String(v).trim() : 'Não informado'; }
     function osmLink(el){ return 'https://www.openstreetmap.org/' + el.type + '/' + el.id; }
     function gmLink(lat, lon, name, address){
       const parts = [];
@@ -349,6 +355,31 @@
       const dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1);
       const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
       return R*2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+    function pickPhone(tags){
+      if(!tags) return '';
+      const keys = ['phone','contact:phone','mobile','contact:mobile','telephone','contact:telephone','whatsapp','contact:whatsapp','phone:mobile'];
+      for (const k of keys){
+        const v = tags[k];
+        if (v != null && String(v).trim() !== '') return String(v).trim();
+      }
+      return '';
+    }
+    function telHref(phone){
+      const raw = String(phone || '').trim();
+      if(!raw) return '';
+      // pega o primeiro número se houver múltiplos separados por ; ou ,
+      const first = raw.split(/[;,]/)[0].trim();
+      const cleaned = first.replace(/(?!^\+)[^\d]/g, '');
+      const digits = cleaned.replace(/\D/g, '');
+      if(digits.length < 8) return '';
+      return 'tel:' + cleaned;
+    }
+    function phoneHtml(phone){
+      const v = hasText(phone) ? String(phone).trim() : '';
+      if(!v) return esc('Não informado');
+      const href = telHref(v);
+      return href ? '<a href="'+esc(href)+'">'+esc(v)+'</a>' : esc(v);
     }
     function buildAddress(tags){
       if(!tags) return 'Não informado';
@@ -538,7 +569,7 @@
             lat, lon,
             distanceKm: distKm,
             address: buildAddress(tags),
-            phone: tags.phone || tags['contact:phone'] || tags['contact:mobile'] || 'Não informado',
+                        phone: pickPhone(tags) || 'Não informado',
             hours: tags.opening_hours || 'Não informado',
             works: workDescription(tags),
             osmUrl: osmLink(el),
@@ -581,12 +612,12 @@
         return;
       }
       if(!filtered.length){
-        meta.textContent = '0 de ' + liveItems.length + ' resultado(s) após filtro por nome  raio ' + lastLiveRadiusKm + ' km  ' + lastLiveCatsCount + ' categoria(s) selecionada(s)  fonte: OpenStreetMap/Overpass.';
+        meta.textContent = '0 de ' + liveItems.length + ' resultado(s) após filtro por nome • raio ' + lastLiveRadiusKm + ' km • ' + lastLiveCatsCount + ' categoria(s) selecionada(s) • fonte: OpenStreetMap/Overpass.';
         box.innerHTML = '<div class="empty"><strong>Nenhum resultado para esse nome</strong>Limpe o filtro por nome ou tente outro termo. A busca no OSM já foi feita; o filtro só afeta os resultados carregados.</div>';
         return;
       }
-            const filterNote = nameFilter ? ('  filtro por nome: "' + esc(nameFilter) + '"') : '';
-      meta.textContent = filtered.length + (nameFilter ? (' de ' + liveItems.length) : '') + ' resultado(s)' + (nameFilter ? ' após filtro' : ' (até o limite escolhido)') + '  raio ' + lastLiveRadiusKm + ' km  ' + lastLiveCatsCount + ' categoria(s) selecionada(s)  fonte: OpenStreetMap/Overpass.';
+            const filterNote = nameFilter ? (' • filtro por nome: "' + esc(nameFilter) + '"') : '';
+      meta.textContent = filtered.length + (nameFilter ? (' de ' + liveItems.length) : '') + ' resultado(s)' + (nameFilter ? ' após filtro' : ' (até o limite escolhido)') + ' • raio ' + lastLiveRadiusKm + ' km • ' + lastLiveCatsCount + ' categoria(s) selecionada(s) • fonte: OpenStreetMap/Overpass.';
       box.innerHTML = filtered.map((it) => {
         const idx = liveItems.indexOf(it);
         const dist = it.distanceKm.toFixed(1).replace('.', ',') + ' km';
@@ -596,7 +627,7 @@
           '<div class="catline">'+esc(it.category)+'</div>' +
           '<div class="kv">' +
             '<div><span>Endereço:</span> '+esc(display(it.address))+'</div>' +
-            '<div><span>Telefone:</span> '+esc(display(it.phone))+'</div>' +
+            '<div><span>Telefone:</span> '+phoneHtml(it.phone)+'</div>' +
             '<div><span>Site (OSM):</span> não cadastrado</div>' +
           '</div>' +
           '<div class="card-foot">Clique para ver detalhes</div>' +
@@ -616,7 +647,7 @@
         {label:'Categoria (OSM)', value: it.category},
         {label:'Distância aproximada', value: it.distanceKm.toFixed(2).replace('.', ',') + ' km do ponto buscado'},
         {label:'Endereço', value: it.address, full:true},
-        {label:'Telefone', value: it.phone},
+        {label:'Telefone', html: phoneHtml(it.phone)},
         {label:'Horário de funcionamento', value: it.hours},
         {label:'Como funciona / operação', value: it.works, full:true},
         {label:'Coordenadas', value: it.lat.toFixed(6) + ', ' + it.lon.toFixed(6)},
@@ -717,7 +748,7 @@
         {label:'Avaliação (Google Maps)', value: fmtRating(it.rating, it.reviews)},
         {label:'Porte (estimativa informada)', value: it.size},
         {label:'Endereço', value: it.address, full:true},
-        {label:'Telefone', value: it.phone},
+        {label:'Telefone', html: phoneHtml(it.phone)},
         {label:'Horário de funcionamento', value: it.hours},
         {label:'Como funciona / operação', value: it.works, full:true},
         {label:'Coordenadas (do registro)', value: it.lat.toFixed(6) + ', ' + it.lon.toFixed(6)},
