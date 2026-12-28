@@ -196,6 +196,10 @@
             <label for="catCategory">Categoria</label>
             <select id="catCategory"><option value="">Todas as categorias</option></select>
           </div>
+          <div class="field">
+            <label for="catSize">Porte</label>
+            <select id="catSize"><option value="">Todos os portes</option></select>
+          </div>
           <div class="field wide">
             <label for="catQuery">Busca por nome</label>
             <input id="catQuery" type="text" placeholder="Ex.: odontologia, auto, salão...">
@@ -703,15 +707,26 @@
       cities.forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; citySel.appendChild(o); });
       const catSel = $('catCategory');
       cats.forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; catSel.appendChild(o); });
+      const sizeSel = $('catSize');
+      const sizeOrder = ['Pequena', 'Pequena/Média', 'Média', 'Grande'];
+      const sizes = Array.from(new Set(VERIFIED_CATALOG.map(x => (x.size || '').trim()).filter(Boolean)));
+      sizes.sort((a,b) => {
+        const ia = sizeOrder.indexOf(a); const ib = sizeOrder.indexOf(b);
+        if(ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        return a.localeCompare(b, 'pt-BR');
+      });
+      sizes.forEach(s => { const o=document.createElement('option'); o.value=s; o.textContent=s; sizeSel.appendChild(o); });
     }
 
     function getFilteredCatalog(){
       const city = $('catCity').value;
       const cat = $('catCategory').value;
+      const size = $('catSize').value;
       const q = $('catQuery').value.trim().toLowerCase();
       return VERIFIED_CATALOG.filter(item => {
         if(city && item.city !== city) return false;
         if(cat && item.category !== cat) return false;
+        if(size && (item.size || '') !== size) return false;
         if(q){
           const hay = (item.name + ' ' + item.category + ' ' + item.city).toLowerCase();
           if(!hay.includes(q)) return false;
@@ -772,6 +787,7 @@
     function clearCatalogFilters(){
       $('catCity').value = '';
       $('catCategory').value = '';
+      $('catSize').value = '';
       $('catQuery').value = '';
       renderCatalog();
     }
@@ -793,6 +809,7 @@
       $('catQuery').addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ e.preventDefault(); renderCatalog(); } });
       $('catCity').addEventListener('change', renderCatalog);
       $('catCategory').addEventListener('change', renderCatalog);
+      $('catSize').addEventListener('change', renderCatalog);
     }
 
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
