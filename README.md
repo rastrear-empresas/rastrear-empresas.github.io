@@ -29,6 +29,48 @@ URL desejada (GitHub Pages): **https://rastrear-empresas.github.io/**
 - O catálogo verificado é um recorte manual (18 registros) e a verificação é de 20/12/2026.
 - Confirme os dados antes de qualquer contato/comercialização.
 
+
+
+## Robô automático (novo)
+
+Além das duas abas manuais/ao vivo, o projeto agora tem um **robô automático** que consulta o OpenStreetMap (Overpass API) e gera a lista de empresas sem site.
+
+- **Script:** `scripts/atualizar-empresas-sem-site.mjs` (Node.js 20, sem dependências externas, usa `fetch` nativo).
+- **Saída:** `data/empresas-sem-site-osm.json` (carregado pela aba "Robô automático" do site).
+- **Cidades cobertas:** Itaquaquecetuba, Suzano, Poá, Ferraz de Vasconcelos, Arujá, Santa Isabel, Mogi das Cruzes, Guararema, Biritiba Mirim, Salesópolis.
+- **Critério:** elementos OSM com `name` e **sem** `website` e **sem** `contact:website`.
+- **Categorias focadas:** oficina/autopeças, clínica/saúde/médico/odonto/fisio, veterinária/pet shop, salão/beleza/barbearia/estética, advocacia/contabilidade/imobiliária/consultoria, academia/esportes, escola/curso/autoescola, assistência técnica/eletrônicos/celular/informática, hotel/pousada, restaurante/café/eventos (quando fizer sentido). **Excluídas por padrão:** padaria, mercado/supermercado, açougue, hortifruti, conveniência.
+- **Como funciona tecnicamente:** consulta Overpass por cidade (bounding box fixa aproximada, documentada no script), em requisições sequenciais com delay/timeout/retry e User-Agent identificável; deduplica por ID OSM; trata erro por cidade sem abortar tudo; salva JSON com metadados (`geradoEm`, fonte, critério, observação, cidades, total, avisos).
+
+### Como rodar manualmente
+
+**No GitHub Actions (recomendado):**
+1. Abra o repositório no GitHub.
+2. Vá em **Actions** → workflow **"Atualizar empresas sem site (OSM)"**.
+3. Clique em **Run workflow** (branch `main`).
+4. Se houver mudança no JSON, o workflow faz commit/push automaticamente.
+
+Também roda automaticamente por agendamento: **segundas e quintas, 08:15 UTC** (05:15 BRT) — veja o cron no workflow.
+
+**Localmente (teste):**
+```bash
+# teste limitado (recomendado para validar rápido)
+node scripts/atualizar-empresas-sem-site.mjs --cidades=Itaquaquecetuba,Poá
+
+# execução completa (todas as 10 cidades)
+node scripts/atualizar-empresas-sem-site.mjs
+```
+Opcional: variável `LIMIT_CITIES="Itaquaquecetuba,Poá"`.
+
+### Limites honestos do robô
+
+- **Não é IA mágica e não é "IA fixa dentro do site"**: é uma automação agendada (GitHub Actions) que consulta uma fonte de dados e atualiza um JSON.
+- **Sem Google / sem scraping**: usa apenas OpenStreetMap/Overpass (fonte grátis).
+- **"Sem site" não é prova absoluta**: significa apenas que não existe tag `website`/`contact:website` no OSM no momento da coleta. A empresa pode ter site/redes não cadastrados.
+- **OSM é incompleto/desatualizável**: podem faltar empresas, telefones, endereços ou horários; pode haver dados antigos.
+- **Cobertura geográfica aproximada**: as cidades usam bounding boxes fixas aproximadas (simples/auditáveis), podendo incluir bordas vizinhas ou deixar áreas rurais extremas de fora.
+- **Overpass é serviço público compartilhado**: pode falhar, ficar lento ou limitar requisições; o script usa delay/timeout/retry e registra avisos por cidade.
+- Confirme os dados antes de qualquer contato/comercialização.
 ## Como publicar para obter `https://rastrear-empresas.github.io/`
 
 > **Atenção:** isso exige uma conta/organização no GitHub com o nome `rastrear-empresas` e ação autenticada. Este projeto NÃO foi publicado automaticamente.
