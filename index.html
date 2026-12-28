@@ -173,6 +173,10 @@
           <h2>Resultados da busca ao vivo</h2>
           <p id="liveMeta">Defina sua localização e clique em buscar.</p>
         </div>
+        <div class="field" style="min-width:min(320px,100%);max-width:420px;flex:1">
+          <label for="liveNameFilter">Filtrar por nome (nos resultados)</label>
+          <input id="liveNameFilter" type="text" placeholder="Ex.: oficina, salão, nome da empresa...">
+        </div>
       </div>
       <div class="cards" id="liveResults"></div>
     </section>
@@ -328,7 +332,17 @@
     function hasText(v){ return v != null && String(v).trim() !== '' && String(v).trim().toLowerCase() !== 'não informado'; }
     function display(v){ return hasText(v) ? String(v) : 'Não informado'; }
     function osmLink(el){ return 'https://www.openstreetmap.org/' + el.type + '/' + el.id; }
-    function gmLink(lat, lon){ return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lat + ',' + lon); }
+    function gmLink(lat, lon, name, address){
+      const parts = [];
+      if (name) parts.push(String(name).trim());
+      if (address && address !== 'Não informado') {
+        parts.push(String(address).trim());
+      } else if (typeof lat === 'number' && typeof lon === 'number') {
+        parts.push(lat + ',' + lon);
+      }
+      const query = parts.length ? parts.join(', ') : (lat + ',' + lon);
+      return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
+    }
     function metersToKm(m){ return (m/1000).toFixed(1).replace('.', ',') + ' km'; }
     function haversineKm(lat1,lon1,lat2,lon2){
       const R=6371, toRad=x=>x*Math.PI/180;
@@ -528,7 +542,7 @@
             hours: tags.opening_hours || 'Não informado',
             works: workDescription(tags),
             osmUrl: osmLink(el),
-            mapsUrl: gmLink(lat, lon),
+            mapsUrl: gmLink(lat, lon, tags.name, buildAddress(tags)),
             tags
           });
         }
@@ -551,16 +565,30 @@
         btn.disabled = false;
       }
     }
+    let lastLiveRadiusKm = 25;
+    let lastLiveCatsCount = 0;
+
     function renderLiveResults(radiusKm, catsCount){
+      if (typeof radiusKm === 'number') lastLiveRadiusKm = radiusKm;
+      if (typeof catsCount === 'number') lastLiveCatsCount = catsCount;
       const box = $('liveResults');
       const meta = $('liveMeta');
+      const nameFilter = ($('liveNameFilter') ? $('liveNameFilter').value : '').trim().toLowerCase();
+      const filtered = !nameFilter ? liveItems : liveItems.filter(it => (it.name || '').toLowerCase().includes(nameFilter));
       if(!liveItems.length){
-        meta.textContent = '0 resultados. Raio: ' + radiusKm + ' km.';
+        meta.textContent = '0 resultados. Raio: ' + lastLiveRadiusKm + ' km.';
         box.innerHTML = '<div class="empty"><strong>Nenhuma empresa encontrada</strong>Não há registros no OSM sem tag de site para as categorias/raio selecionados. Sugestões: aumente o raio, marque mais categorias ou tente outro ponto.</div>';
         return;
       }
-      meta.textContent = liveItems.length + ' resultado(s) (até o limite escolhido) • raio ' + radiusKm + ' km • ' + catsCount + ' categoria(s) selecionada(s) • fonte: OpenStreetMap/Overpass.';
-      box.innerHTML = liveItems.map((it, idx) => {
+      if(!filtered.length){
+        meta.textContent = '0 de ' + liveItems.length + ' resultado(s) após filtro por nome  raio ' + lastLiveRadiusKm + ' km  ' + lastLiveCatsCount + ' categoria(s) selecionada(s)  fonte: OpenStreetMap/Overpass.';
+        box.innerHTML = '<div class="empty"><strong>Nenhum resultado para esse nome</strong>Limpe o filtro por nome ou tente outro termo. A busca no OSM já foi feita; o filtro só afeta os resultados carregados.</div>';
+        return;
+      }
+            const filterNote = nameFilter ? ('  filtro por nome: "' + esc(nameFilter) + '"') : '';
+      meta.textContent = filtered.length + (nameFilter ? (' de ' + liveItems.length) : '') + ' resultado(s)' + (nameFilter ? ' após filtro' : ' (até o limite escolhido)') + '  raio ' + lastLiveRadiusKm + ' km  ' + lastLiveCatsCount + ' categoria(s) selecionada(s)  fonte: OpenStreetMap/Overpass.';
+      box.innerHTML = filtered.map((it) => {
+        const idx = liveItems.indexOf(it);
         const dist = it.distanceKm.toFixed(1).replace('.', ',') + ' km';
         return '<article class="card" data-live-idx="'+idx+'" tabindex="0" role="button" aria-label="Ver detalhes de '+esc(it.name)+'">' +
           '<div class="card-top"><span class="badge live">AO VIVO • OSM</span><span class="badge">'+esc(dist)+'</span></div>' +
@@ -594,7 +622,7 @@
         {label:'Coordenadas', value: it.lat.toFixed(6) + ', ' + it.lon.toFixed(6)},
         {label:'Site cadastrado no OSM', value: 'Não cadastrado (ausência de website/contact:website)'},
         {label:'Página no OpenStreetMap', html: '<a href="'+esc(it.osmUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(it.osmUrl)+'</a>', full:true},
-        {label:'Ver no Google Maps (coordenadas)', html: '<a href="'+esc(it.mapsUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(it.mapsUrl)+'</a>', full:true}
+        {label:'Ir para a empresa no Google Maps', html: '<a href="'+esc(it.mapsUrl)+'" target="_blank" rel="noopener noreferrer">Abrir "'+esc(it.name)+'" no Google Maps</a>', full:true}
       ];
       const note = '<strong>Aviso de veracidade:</strong> dados vindos do OpenStreetMap (consulta ao vivo). “Sem site” = sem tag de site no OSM; a empresa pode ter site/redes sociais não cadastrados. Campos ausentes aparecem como “Não informado”. Confirme antes de abordar.';
       openModal(it.name, 'Busca ao vivo (OpenStreetMap) • ' + it.category, rows, note);
@@ -602,6 +630,7 @@
 
     function clearLive(){
       liveItems = [];
+      if ($('liveNameFilter')) $('liveNameFilter').value = '';
       $('liveResults').innerHTML = '';
       $('liveMeta').textContent = 'Defina sua localização e clique em buscar.';
       setLiveStatus('Resultados limpos.', '');
@@ -717,6 +746,7 @@
       $('btnLocate').addEventListener('click', askLocation);
       $('btnSearchLive').addEventListener('click', searchLive);
       $('btnClearLive').addEventListener('click', clearLive);
+      $('liveNameFilter').addEventListener('input', () => renderLiveResults());
       $('btnFilterCatalog').addEventListener('click', renderCatalog);
       $('btnClearCatalog').addEventListener('click', clearCatalogFilters);
       $('catQuery').addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ e.preventDefault(); renderCatalog(); } });
