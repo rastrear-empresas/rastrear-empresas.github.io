@@ -1,0 +1,732 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rastrear Empresas sem Site</title>
+  <meta name="description" content="Encontre empresas sem site cadastrado: busca ao vivo grátis (OpenStreetMap) e catálogo verificado manualmente no Google Maps.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='14' width='64' height='64' fill='%230f766e'/%3E%3Cpath d='M20 42l8-10 6 7 10-14' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='44' cy='25' r='3' fill='%23a7f3d0'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      --bg:#f6fbfa; --bg2:#eef7f5; --ink:#132a2a; --muted:#567070; --line:#d7e8e5;
+      --brand:#0f766e; --brand2:#115e59; --brandSoft:#e6f6f3; --warn:#92400e; --warnBg:#fffbeb; --warnLine:#fde68a;
+      --card:#ffffff; --shadow:0 8px 28px rgba(15,118,110,.08); --radius:16px;
+      --danger:#b91c1c; --ok:#166534;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#ecf8f6 0%,var(--bg) 220px);line-height:1.45}
+    a{color:var(--brand2)}
+    .wrap{max-width:1180px;margin:0 auto;padding:24px 18px 40px}
+    .hero{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:end;margin-bottom:18px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand2);background:var(--brandSoft);border:1px solid #cfe9e4;padding:6px 10px;border-radius:999px;margin-bottom:12px}
+    h1{margin:0 0 10px;font-size:clamp(28px,4.5vw,44px);line-height:1.1;letter-spacing:-.02em}
+    .lead{margin:0;color:var(--muted);font-size:16px;max-width:760px}
+    .hero-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+    .hero-card strong{display:block;margin-bottom:6px;font-size:14px}
+    .hero-card p{margin:0;color:var(--muted);font-size:13px}
+    .tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 14px}
+    .tab{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);padding:12px 16px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;gap:10px;align-items:center}
+    .tab:hover{border-color:#9fd3ca;background:#fbfffe}
+    .tab[aria-selected="true"]{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 6px 18px rgba(15,118,110,.2)}
+    .tab small{font-weight:600;opacity:.9}
+    .panel{display:none}
+    .panel.active{display:block}
+    .notice{background:var(--warnBg);border:1px solid var(--warnLine);color:#78350f;padding:12px 14px;border-radius:12px;font-size:13px;margin-bottom:14px}
+    .notice strong{color:var(--warn)}
+    .controls{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;align-items:end}
+    .field{grid-column:span 3;min-width:0}
+    .field.wide{grid-column:span 4}
+    .field.full{grid-column:span 12}
+    label{display:block;font-size:12px;font-weight:700;color:#355252;margin-bottom:6px}
+    select,input[type="text"]{width:100%;padding:11px 12px;border:1px solid #cfe0dc;border-radius:10px;font:inherit;font-size:14px;color:var(--ink);background:#fff}
+    select:focus,input:focus,button:focus{outline:2px solid #99d5cc;outline-offset:1px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{appearance:none;border:1px solid transparent;padding:11px 16px;border-radius:10px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:8px}
+    .btn-primary{background:var(--brand);color:#fff}
+    .btn-primary:hover{background:var(--brand2)}
+    .btn-primary:disabled{opacity:.65;cursor:not-allowed}
+    .btn-secondary{background:#fff;color:var(--ink);border-color:#cfe0dc}
+    .btn-secondary:hover{background:#f7fbfa}
+    .meta-row{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:10px 2px 0;color:var(--muted);font-size:13px}
+    .meta-row .pill{background:#eef7f5;border:1px solid #d7e8e5;color:#285252;padding:4px 10px;border-radius:999px;font-weight:600}
+    .status{margin-top:10px;font-size:13px;color:var(--muted);min-height:1.2em}
+    .status.error{color:var(--danger)}
+    .status.ok{color:var(--ok)}
+    .cats{display:flex;flex-wrap:wrap;gap:8px}
+    .cat{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #d5e7e3;border-radius:999px;background:#fbfefd;font-size:13px;color:#234242;cursor:pointer;user-select:none}
+    .cat input{margin:0;accent-color:var(--brand)}
+    .cat.checked{background:var(--brandSoft);border-color:#9fd3ca;color:#0b4f4a}
+    .results-head{display:flex;justify-content:space-between;gap:12px;align-items:end;margin:18px 2px 10px;flex-wrap:wrap}
+    .results-head h2{margin:0;font-size:20px}
+    .results-head p{margin:0;color:var(--muted);font-size:13px}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 2px 10px rgba(19,42,42,.04);cursor:pointer;transition:.15s;display:flex;flex-direction:column;min-height:170px}
+    .card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,118,110,.10);border-color:#b9dbd5}
+    .card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}
+    .badge{font-size:11px;font-weight:700;padding:5px 8px;border-radius:999px;background:#eef7f5;color:#1f5f5a;border:1px solid #d3e8e4;white-space:nowrap}
+    .badge.live{background:#ecfdf5;color:#166534;border-color:#bbf7d0}
+    .badge.manual{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
+    .card h3{margin:0;font-size:17px;line-height:1.25}
+    .card .catline{color:var(--muted);font-size:13px;margin-bottom:10px}
+    .kv{display:grid;gap:5px;font-size:13px;color:#2f4a4a;margin-top:auto}
+    .kv span{color:var(--muted)}
+    .card-foot{margin-top:12px;padding-top:10px;border-top:1px dashed #deece9;font-size:12px;color:var(--brand2);font-weight:700}
+    .empty{background:#fff;border:1px dashed #bfdad5;border-radius:14px;padding:28px 18px;text-align:center;color:var(--muted)}
+    .empty strong{display:block;color:var(--ink);margin-bottom:6px;font-size:16px}
+    /* modal */
+    .modal-back{position:fixed;inset:0;background:rgba(19,42,42,.42);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+    .modal-back.show{display:flex}
+    .modal{background:#fff;max-width:720px;width:100%;max-height:calc(100vh - 36px);overflow:auto;border-radius:18px;border:1px solid #d7e8e5;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+    .modal-head{padding:18px 20px;border-bottom:1px solid #e3efed;display:flex;justify-content:space-between;gap:14px;align-items:flex-start;position:sticky;top:0;background:#fff;border-radius:18px 18px 0 0}
+    .modal-head h3{margin:0 0 6px;font-size:24px;line-height:1.2;padding-right:10px}
+    .modal-head .sub{color:var(--muted);font-size:14px}
+    .close{appearance:none;border:1px solid #d5e5e2;background:#fff;color:#355;width:36px;height:36px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer;flex:0 0 auto}
+    .close:hover{background:#f6fbfa}
+    .modal-body{padding:18px 20px}
+    .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .detail{background:#f8fcfb;border:1px solid #e3efed;border-radius:12px;padding:12px}
+    .detail.full{grid-column:1/-1}
+    .detail .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#5a7676;margin-bottom:5px}
+    .detail .v{font-size:14px;color:var(--ink);word-break:break-word}
+    .detail .v a{word-break:break-all}
+    .modal-note{margin-top:14px;font-size:12px;color:var(--muted);background:#fbfefd;border:1px solid #e7f1ef;padding:10px 12px;border-radius:10px}
+    .footer{margin-top:28px;padding:18px 4px 0;border-top:1px solid #d7e8e5;color:var(--muted);font-size:12px}
+    .footer p{margin:0 0 8px}
+    .footer ul{margin:6px 0 0 18px;padding:0}
+    .footer li{margin:4px 0}
+    code{background:#eef5f4;padding:1px 5px;border-radius:5px;font-size:.95em}
+    @media (max-width:900px){.hero{grid-template-columns:1fr}.field{grid-column:span 6}.field.wide{grid-column:span 6}}
+    @media (max-width:640px){.wrap{padding:16px 14px 28px}.field,.field.wide{grid-column:span 12}.detail-grid{grid-template-columns:1fr}.tab{width:100%;justify-content:center}.modal-head h3{font-size:20px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">100% gratuito &bull; dados abertos + verificação manual</div>
+        <h1>Rastrear empresas sem site</h1>
+        <p class="lead">Encontre negócios que podem precisar de presença digital. Use a <strong>busca ao vivo</strong> (OpenStreetMap, grátis) por perto de você ou navegue pelo <strong>catálogo verificado</strong> manualmente no Google Maps.</p>
+      </div>
+      <div class="hero-card">
+        <strong>Como usar com honestidade</strong>
+        <p>Os resultados indicam ausência de site <em>conforme a fonte consultada</em>. Isso não garante que a empresa não tenha site/redes sociais fora dessa base. Confirme antes de abordar.</p>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Modo de visualização">
+      <button class="tab" role="tab" id="tab-live" aria-selected="true" aria-controls="panel-live" data-tab="live">Busca ao vivo (grátis) <small>OSM</small></button>
+      <button class="tab" role="tab" id="tab-catalog" aria-selected="false" aria-controls="panel-catalog" data-tab="catalog">Catálogo verificado <small>18 empresas</small></button>
+    </div>
+
+    <!-- PAINEL: BUSCA AO VIVO -->
+    <section class="panel active" id="panel-live" role="tabpanel" aria-labelledby="tab-live">
+      <div class="notice">
+        <strong>Fonte (ao vivo):</strong> OpenStreetMap via Overpass API — base aberta e gratuita, sem chave. <strong>“Sem site”</strong> aqui significa que o registro no OSM <strong>não possui</strong> as tags <code>website</code> ou <code>contact:website</code>. Podem existir empresas faltando, dados desatualizados ou empresas que tenham site mas não cadastrado no OSM. Nada é inventado.
+      </div>
+      <div class="controls">
+        <div class="grid">
+          <div class="field wide">
+            <label for="liveLocation">Localização (centro da busca)</label>
+            <div class="actions">
+              <button class="btn btn-primary" id="btnLocate" type="button">Usar minha localização</button>
+              <span id="liveCoordsLabel" class="meta-row" style="margin:0"><span class="pill">Localização não definida</span></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="liveRadius">Raio</label>
+            <select id="liveRadius">
+              <option value="10">10 km</option>
+              <option value="25" selected>25 km (padrão)</option>
+              <option value="50">50 km</option>
+              <option value="100">100 km</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="liveLimit">Máx. resultados</label>
+            <select id="liveLimit">
+              <option value="40">40</option>
+              <option value="80" selected>80</option>
+              <option value="120">120</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>Categorias (lógicas para quem se beneficia de site)</label>
+            <div class="cats" id="liveCategories"></div>
+            <div class="meta-row">
+              <span>Por padrão: padaria, mercearia/mercado e açougue ficam <strong>desmarcados</strong> (menos prioridade para site). Você pode marcar se quiser.</span>
+            </div>
+          </div>
+          <div class="field full">
+            <div class="actions">
+              <button class="btn btn-primary" id="btnSearchLive" type="button">Buscar empresas sem site</button>
+              <button class="btn btn-secondary" id="btnClearLive" type="button">Limpar resultados</button>
+            </div>
+            <div class="status" id="liveStatus" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-head">
+        <div>
+          <h2>Resultados da busca ao vivo</h2>
+          <p id="liveMeta">Defina sua localização e clique em buscar.</p>
+        </div>
+      </div>
+      <div class="cards" id="liveResults"></div>
+    </section>
+
+    <!-- PAINEL: CATÁLOGO VERIFICADO -->
+    <section class="panel" id="panel-catalog" role="tabpanel" aria-labelledby="tab-catalog">
+      <div class="notice">
+        <strong>Fonte (catálogo):</strong> conferido manualmente no <strong>Google Maps</strong> em <strong>20/12/2026</strong>. Critério: ficha <strong>sem botão “Site”</strong> no Google Maps no momento da conferência. Campos não informados aparecem como <strong>“Não informado”</strong>. Isso não garante que a empresa não tenha site fora do Google Maps.
+      </div>
+      <div class="controls">
+        <div class="grid">
+          <div class="field">
+            <label for="catCity">Cidade</label>
+            <select id="catCity"><option value="">Todas as cidades</option></select>
+          </div>
+          <div class="field">
+            <label for="catCategory">Categoria</label>
+            <select id="catCategory"><option value="">Todas as categorias</option></select>
+          </div>
+          <div class="field wide">
+            <label for="catQuery">Busca por nome</label>
+            <input id="catQuery" type="text" placeholder="Ex.: odontologia, auto, salão...">
+          </div>
+          <div class="field full">
+            <div class="actions">
+              <button class="btn btn-primary" id="btnFilterCatalog" type="button">Filtrar</button>
+              <button class="btn btn-secondary" id="btnClearCatalog" type="button">Limpar filtros</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-head">
+        <div>
+          <h2>Empresas verificadas</h2>
+          <p id="catMeta"></p>
+        </div>
+      </div>
+      <div class="cards" id="catalogResults"></div>
+    </section>
+
+    <footer class="footer">
+      <p><strong>Fontes e limitações (leia):</strong></p>
+      <ul>
+        <li><strong>Busca ao vivo:</strong> dados do <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> consultados via <a href="https://overpass-api.de/" target="_blank" rel="noopener noreferrer">Overpass API</a>. OSM é colaborativo: pode faltar empresa, estar desatualizado ou sem telefone/endereço/horário.</li>
+        <li><strong>Critério “sem site” (ao vivo):</strong> ausência das tags <code>website</code> e <code>contact:website</code> no OSM. A empresa pode ter site mesmo assim.</li>
+        <li><strong>Catálogo verificado:</strong> 18 registros conferidos manualmente no Google Maps em 20/12/2026 (sem botão “Site” na ficha naquele momento). Telefones/endereços/horários não foram coletados na verificação e aparecem como “Não informado” quando ausentes.</li>
+        <li><strong>Privacidade:</strong> a localização só é usada no seu navegador quando você clica em “Usar minha localização”. Nenhum dado é enviado para servidor próprio deste projeto (as consultas vão direto às APIs públicas do OSM/Overpass).</li>
+        <li><strong>Sem garantias:</strong> use como lista de prospecção inicial e confirme os dados antes de qualquer contato/comercialização.</li>
+      </ul>
+      <p style="margin-top:10px">Projeto estático para GitHub Pages. Feito para rodar 100% grátis.</p>
+    </footer>
+  </div>
+  <!-- MODAL DETALHES -->
+  <div class="modal-back" id="modalBack" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle">Detalhes</h3>
+          <div class="sub" id="modalSub"></div>
+        </div>
+        <button class="close" id="modalClose" type="button" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    'use strict';
+
+    // -------------------- DADOS: CATÁLOGO VERIFICADO (20/12/2026) --------------------
+    // Campos não coletados na verificação manual: "Não informado".
+    const VERIFIED_CATALOG = [
+      { name: "Churrascaria e Restaurante Bom Paladar", category: "Restaurante de carne", city: "Itaquaquecetuba", rating: 4.2, reviews: 146, size: "Pequena", lat: -23.4867399, lon: -46.3486059, mapsUrl: "https://www.google.com/maps/place/Churrascaria+e+Restaurante+Bom+Paladar/data=!4m7!3m6!1s0x94ce7ca7574046e9:0xa8a5a445e8d108d!8m2!3d-23.4867399!4d-46.3486059!16s%2Fg%2F11cknjyx97!19sChIJ6UZAV6d8zpQRjRCNXkRaigo", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Restaurante de carne / churrascaria com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "Boteco Altas Horas", category: "Bar", city: "Itaquaquecetuba", rating: 4.5, reviews: 993, size: "Pequena/Média", lat: -23.4877574, lon: -46.3626155, mapsUrl: "https://www.google.com/maps/place/Boteco+Altas+Horas/data=!4m7!3m6!1s0x94ce7cab4cb54a2d:0x1951ca384a93a31!8m2!3d-23.4877574!4d-46.3626155!16s%2Fg%2F11gfk6z01b!19sChIJLUq1TKt8zpQRMTqphKMclQE", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Bar com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "Restaurante Nove de Julho", category: "Pizzaria", city: "Suzano", rating: 4.6, reviews: 304, size: "Pequena", lat: -23.5447729, lon: -46.3151875, mapsUrl: "https://www.google.com/maps/place/Restaurante+Nove+de+Julho/data=!4m7!3m6!1s0x94ce7be219869105:0xa2ace52e84c3ca!8m2!3d-23.5447729!4d-46.3151875!16s%2Fg%2F11ftvzh85d!19sChIJBZGGGeJ7zpQRysOELuWsogA", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Pizzaria/restaurante com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "San Remo Pizzaria e Restaurante", category: "Pizzaria", city: "Suzano", rating: 3.9, reviews: 2993, size: "Média", lat: -23.5489661, lon: -46.3137375, mapsUrl: "https://www.google.com/maps/place/San+Remo+Pizzaria+e+Restaurante/data=!4m7!3m6!1s0x94ce7a7799775b39:0x8ccec4923a4207ee!8m2!3d-23.5489661!4d-46.3137375!16s%2Fg%2F1tk_kvn_!19sChIJOVt3mXd6zpQR7gdCOpLEzow", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Pizzaria e restaurante com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "Espaço Mulher", category: "Cabeleireiro", city: "Ferraz de Vasconcelos", rating: 4.7, reviews: 52, size: "Pequena", lat: -23.5411539, lon: -46.3657302, mapsUrl: "https://www.google.com/maps/place/Espa%C3%A7o+Mulher/data=!4m7!3m6!1s0x94ce65327608da15:0x5f6a447055f58e1c!8m2!3d-23.5411539!4d-46.3657302!16s%2Fg%2F11bvt5q0tx!19sChIJFdoIdjJlzpQRHI71VXBEal8", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Cabeleireiro/salão com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "Studio J", category: "Cabeleireiro", city: "Ferraz de Vasconcelos", rating: 4.8, reviews: 90, size: "Pequena", lat: -23.5370748, lon: -46.3651667, mapsUrl: "https://www.google.com/maps/place/Studio+J/data=!4m7!3m6!1s0x94ce652c5c808005:0xf93df67242ba7521!8m2!3d-23.5370748!4d-46.3651667!16s%2Fg%2F11bvt3jwg6!19sChIJBYCAXCxlzpQRIXW6QnL2Pfk", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Cabeleireiro/salão com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "Charme Salão de Beleza", category: "Salão de beleza", city: "Ferraz de Vasconcelos", rating: 4.9, reviews: 15, size: "Pequena", lat: -23.540638, lon: -46.3699916, mapsUrl: "https://www.google.com/maps/place/Charme+sal%C3%A3o+de+Beleza/data=!4m7!3m6!1s0x94ce652fb688a351:0xa7ac2f4bf822b8b1!8m2!3d-23.540638!4d-46.3699916!16s%2Fg%2F11g9ds73y_!19sChIJUaOIti9lzpQRsbgi-EsvrKc", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Salão de beleza com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "Priscila Hair Studio", category: "Salão de beleza", city: "Ferraz de Vasconcelos", rating: 5.0, reviews: 39, size: "Pequena", lat: -23.5325552, lon: -46.3706324, mapsUrl: "https://www.google.com/maps/place/Priscila+Hair+Studio/data=!4m7!3m6!1s0x94ce652ada6dfa33:0x8070b89ab8dab584!8m2!3d-23.5325552!4d-46.3706324!16s%2Fg%2F11sd1f_c8s!19sChIJM_pt2iplzpQRhLXauJq4cIA", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Salão de beleza com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "CF Odontologia Especializada", category: "Dentista", city: "Poá", rating: 4.9, reviews: 666, size: "Pequena/Média", lat: -23.5179637, lon: -46.343765, mapsUrl: "https://www.google.com/maps/place/CF+Odontologia+Especializada/data=!4m7!3m6!1s0x94ce7b22057ad4c3:0xa90a0d3d2f321c4e!8m2!3d-23.5179637!4d-46.343765!16s%2Fg%2F11b8d47ns5!19sChIJw9R6BSJ7zpQRThwyLz0NCqk", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Clínica odontológica com atendimento presencial (especialidades não verificadas aqui)." },
+      { name: "JP Odontologia Poá", category: "Clínica odontológica", city: "Poá", rating: 5.0, reviews: 16, size: "Pequena", lat: -23.5215306, lon: -46.3425205, mapsUrl: "https://www.google.com/maps/place/JP+ODONTOLOGIA+POA/data=!4m7!3m6!1s0x94ce7bd5d92cf3bf:0x626c1ed8463e5a25!8m2!3d-23.5215306!4d-46.3425205!16s%2Fg%2F11p19tbrzz!19sChIJv_Ms2dV7zpQRJVo-RtgebGI", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Clínica odontológica com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "Dual Centro Odontológico", category: "Dentista", city: "Poá", rating: 5.0, reviews: 25, size: "Pequena", lat: -23.525597, lon: -46.3334243, mapsUrl: "https://www.google.com/maps/place/Dual+Centro+Odontol%C3%B3gico/data=!4m7!3m6!1s0x94ce7b2062c17707:0xff36fba5f04638c3!8m2!3d-23.525597!4d-46.3334243!16s%2Fg%2F11p2y652cv!19sChIJB3fBYiB7zpQRwzhG8KX7Nv8", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Centro odontológico com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "Sakura Odontologia", category: "Dentista", city: "Poá", rating: 4.0, reviews: 136, size: "Pequena", lat: -23.5275797, lon: -46.344889, mapsUrl: "https://www.google.com/maps/place/Sakura+Odontologia/data=!4m7!3m6!1s0x94ce7ade6ef3370b:0xc7f909d979c633bd!8m2!3d-23.5275797!4d-46.344889!16s%2Fg%2F11bv6l8_7d!19sChIJCzfzbt56zpQRvTPGedkJ-cc", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Clínica odontológica com atendimento presencial (detalhes operacionais não verificados)." },
+      { name: "Auto Mecânica Lima", category: "Mecânico", city: "Arujá", rating: 4.8, reviews: 69, size: "Pequena", lat: -23.3958747, lon: -46.3182412, mapsUrl: "https://www.google.com/maps/place/Auto+Mec%C3%A2nica+Lima/data=!4m7!3m6!1s0x94ce8763381002d9:0xb8ebce4069280c66!8m2!3d-23.3958747!4d-46.3182412!16s%2Fg%2F11bw4p3wdh!19sChIJ2QIQOGOHzpQRZgwoaUDO67g", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Oficina mecânica automotiva com atendimento presencial (serviços não verificados)." },
+      { name: "Fabio Auto Mecânica & Elétrica", category: "Oficina mecânica", city: "Arujá", rating: 5.0, reviews: 13, size: "Pequena", lat: -23.3844402, lon: -46.3259525, mapsUrl: "https://www.google.com/maps/place/Fabio+Auto+Mec%C3%A2nica+%26+El%C3%A9trica/data=!4m7!3m6!1s0x94ce87e6d8f01d67:0x54c3ed0992cea2e2!8m2!3d-23.3844402!4d-46.3259525!16s%2Fg%2F11mv122kfz!19sChIJZx3w2OaHzpQR4qLOkgntw1Q", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Oficina mecânica e elétrica automotiva (serviços não verificados)." },
+      { name: "Auto Mecânica Heitor", category: "Oficina mecânica", city: "Arujá", rating: 5.0, reviews: 7, size: "Pequena", lat: -23.3853916, lon: -46.3255092, mapsUrl: "https://www.google.com/maps/place/Auto+Mec%C3%A2nica+Heitor/data=!4m7!3m6!1s0x94ce87b405b159f3:0xe650c79069429ad6!8m2!3d-23.3853916!4d-46.3255092!16s%2Fg%2F11tn4vg_7n!19sChIJ81mxBbSHzpQR1ppCaZDHUOY", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Oficina mecânica automotiva com atendimento presencial (serviços não verificados)." },
+      { name: "Cris Auto Mecânica", category: "Mecânica para carros", city: "Arujá", rating: 4.9, reviews: 102, size: "Pequena", lat: -23.3886632, lon: -46.3307525, mapsUrl: "https://www.google.com/maps/place/Cris+Auto+Mec%C3%A2nica/data=!4m7!3m6!1s0x94ce87991aa55557:0x198fccd6b4ed4033!8m2!3d-23.3886632!4d-46.3307525!16s%2Fg%2F11c6_x049f!19sChIJV1WlGpmHzpQRM0DttNbMjxk", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Oficina mecânica para carros com atendimento presencial (serviços não verificados)." },
+      { name: "SOLID Academia", category: "Academia", city: "Santa Isabel", rating: 4.6, reviews: 231, size: "Pequena", lat: -23.3148694, lon: -46.228425, mapsUrl: "https://www.google.com/maps/place/SOLID+ACADEMIA/data=!4m7!3m6!1s0x94ce81bf7953bc17:0x3dbaef7243af5f6e!8m2!3d-23.3148694!4d-46.228425!16s%2Fg%2F11gf9dx2h0!19sChIJF7xTeb-BzpQRbl-vQ3Lvuj0", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Academia com atendimento presencial (planos/modalidades não verificados)." },
+      { name: "Academia Summer Fitness & Fun", category: "Academia (personal trainer)", city: "Santa Isabel", rating: 4.7, reviews: 54, size: "Pequena", lat: -23.3243158, lon: -46.231205, mapsUrl: "https://www.google.com/maps/place/Academia+Summer+Fitness+%26+Fun/data=!4m7!3m6!1s0x94ce81b8268bfa97:0x232203b7ae8de286!8m2!3d-23.3243158!4d-46.231205!16s%2Fg%2F1hc23bq11!19sChIJl_qLJriBzpQRhuKNrrcDIiM", phone: "Não informado", address: "Não informado (ver no Google Maps)", hours: "Não informado", works: "Academia/personal trainer com atendimento presencial (modalidades não verificadas)." }
+    ];
+    // -------------------- CONFIG: CATEGORIAS OSM --------------------
+    // Cada categoria vira filtros Overpass. "Sem site" = sem website/contact:website.
+    const OSM_CATEGORIES = [
+      { id:'oficina', label:'Oficina / mecânica', defaultOn:true, filters:[
+        {k:'shop', v:'car_repair'}, {k:'shop', v:'motorcycle_repair'}, {k:'craft', v:'car_repair'}
+      ]},
+      { id:'saude', label:'Clínica / dentista / saúde', defaultOn:true, filters:[
+        {k:'amenity', v:'clinic'}, {k:'amenity', v:'dentist'}, {k:'amenity', v:'doctors'}, {k:'healthcare', v:'physiotherapist'}, {k:'healthcare', v:'clinic'}
+      ]},
+      { id:'vet', label:'Veterinária / pet (serviço)', defaultOn:true, filters:[
+        {k:'amenity', v:'veterinary'}
+      ]},
+      { id:'beleza', label:'Salão / barbearia / beleza', defaultOn:true, filters:[
+        {k:'shop', v:'hairdresser'}, {k:'shop', v:'beauty'}
+      ]},
+      { id:'adv', label:'Advocacia / contabilidade / imobiliária', defaultOn:true, filters:[
+        {k:'office', v:'lawyer'}, {k:'office', v:'accountant'}, {k:'office', v:'estate_agent'}, {k:'office', v:'insurance'}
+      ]},
+      { id:'academia', label:'Academia / fitness', defaultOn:true, filters:[
+        {k:'leisure', v:'fitness_centre'}, {k:'leisure', v:'sports_centre'}
+      ]},
+      { id:'educacao', label:'Escola / curso / autoescola', defaultOn:true, filters:[
+        {k:'amenity', v:'driving_school'}, {k:'amenity', v:'language_school'}, {k:'amenity', v:'music_school'}, {k:'amenity', v:'school'}
+      ]},
+      { id:'assistencia', label:'Assistência técnica / eletrônicos', defaultOn:true, filters:[
+        {k:'shop', v:'electronics_repair'}, {k:'shop', v:'computer'}, {k:'shop', v:'mobile_phone'}
+      ]},
+      { id:'hotel', label:'Hotel / pousada', defaultOn:true, filters:[
+        {k:'tourism', v:'hotel'}, {k:'tourism', v:'guest_house'}
+      ]},
+      { id:'restaurante', label:'Restaurante / pizzaria (opcional)', defaultOn:false, filters:[
+        {k:'amenity', v:'restaurant'}
+      ]},
+      { id:'bar', label:'Bar / lanchonete (opcional)', defaultOn:false, filters:[
+        {k:'amenity', v:'bar'}, {k:'amenity', v:'fast_food'}, {k:'amenity', v:'cafe'}
+      ]},
+      // Baixa prioridade (usuário pediu não focar)
+      { id:'padaria', label:'Padaria (baixa prioridade)', defaultOn:false, filters:[
+        {k:'shop', v:'bakery'}
+      ]},
+      { id:'mercado', label:'Mercearia / mercado / açougue (baixa prioridade)', defaultOn:false, filters:[
+        {k:'shop', v:'convenience'}, {k:'shop', v:'supermarket'}, {k:'shop', v:'butcher'}, {k:'shop', v:'greengrocer'}
+      ]}
+    ];
+
+    // -------------------- ESTADO --------------------
+    let userPos = null; // {lat, lon}
+    let liveItems = [];
+    let catalogItems = VERIFIED_CATALOG.slice();
+
+    // -------------------- UTIL --------------------
+    const $ = (id) => document.getElementById(id);
+    function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function fmtNum(v){ return (v == null || v === '' || v === 'Não informado') ? 'Não informado' : String(v).replace('.', ','); }
+    function fmtRating(r, n){
+      if (r == null) return 'Não informado';
+      const rr = (typeof r === 'number') ? String(r.toFixed(1)).replace('.', ',') : String(r);
+      return rr + (n != null ? ' (' + n + ' avaliações)' : '');
+    }
+    function hasText(v){ return v != null && String(v).trim() !== '' && String(v).trim().toLowerCase() !== 'não informado'; }
+    function display(v){ return hasText(v) ? String(v) : 'Não informado'; }
+    function osmLink(el){ return 'https://www.openstreetmap.org/' + el.type + '/' + el.id; }
+    function gmLink(lat, lon){ return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lat + ',' + lon); }
+    function metersToKm(m){ return (m/1000).toFixed(1).replace('.', ',') + ' km'; }
+    function haversineKm(lat1,lon1,lat2,lon2){
+      const R=6371, toRad=x=>x*Math.PI/180;
+      const dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1);
+      const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+      return R*2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+    function buildAddress(tags){
+      if(!tags) return 'Não informado';
+      const parts = [];
+      const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(', ');
+      if (street) parts.push(street);
+      const sub = [tags['addr:suburb'] || tags['addr:neighbourhood'], tags['addr:city']].filter(Boolean).join(' - ');
+      if (sub) parts.push(sub);
+      if (!parts.length && tags['addr:full']) parts.push(tags['addr:full']);
+      return parts.length ? parts.join(' | ') : 'Não informado';
+    }
+    function categoryLabelFromTags(tags){
+      if(!tags) return 'Categoria não informada';
+      const map = {
+        'shop=car_repair':'Oficina mecânica','shop=motorcycle_repair':'Oficina de motos','craft=car_repair':'Oficina mecânica',
+        'amenity=clinic':'Clínica','amenity=dentist':'Dentista','amenity=doctors':'Consultório médico','healthcare=physiotherapist':'Fisioterapia','healthcare=clinic':'Clínica',
+        'amenity=veterinary':'Veterinária','shop=hairdresser':'Cabeleireiro/Barbearia','shop=beauty':'Salão de beleza',
+        'office=lawyer':'Advocacia','office=accountant':'Contabilidade','office=estate_agent':'Imobiliária','office=insurance':'Seguros',
+        'leisure=fitness_centre':'Academia','leisure=sports_centre':'Centro esportivo',
+        'amenity=driving_school':'Autoescola','amenity=language_school':'Escola de idiomas','amenity=music_school':'Escola de música','amenity=school':'Escola/curso',
+        'shop=electronics_repair':'Assistência técnica','shop=computer':'Loja/assistência de informática','shop=mobile_phone':'Celulares/assistência',
+        'tourism=hotel':'Hotel','tourism=guest_house':'Pousada',
+        'amenity=restaurant':'Restaurante','amenity=bar':'Bar','amenity=fast_food':'Lanchonete/fast food','amenity=cafe':'Cafeteria',
+        'shop=bakery':'Padaria','shop=convenience':'Mercearia','shop=supermarket':'Mercado/supermercado','shop=butcher':'Açougue','shop=greengrocer':'Hortifruti'
+      };
+      const keys = ['amenity','shop','office','leisure','tourism','craft','healthcare'];
+      for (const k of keys){ if(tags[k] && map[k+'='+tags[k]]) return map[k+'='+tags[k]]; }
+      for (const k of keys){ if(tags[k]) return k + ': ' + tags[k]; }
+      return 'Estabelecimento';
+    }
+    function workDescription(tags){
+      const cat = categoryLabelFromTags(tags);
+      const parts = [cat + ' com atendimento presencial (conforme categoria no OSM).'];
+      if (tags['opening_hours']) parts.push('Horário informado no OSM: ' + tags['opening_hours'] + '.');
+      if (tags['delivery'] === 'yes') parts.push('Indicação OSM: faz entrega (delivery).');
+      if (tags['takeaway'] === 'yes') parts.push('Indicação OSM: oferece retirada (takeaway).');
+      if (tags['wheelchair'] === 'yes') parts.push('Indicação OSM: acessível para cadeira de rodas.');
+      if (parts.length === 1) parts.push('Detalhes operacionais não informados no OSM.');
+      return parts.join(' ');
+    }
+    // -------------------- TABS --------------------
+    function initTabs(){
+      const tabs = Array.from(document.querySelectorAll('.tab[data-tab]'));
+      tabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tabs.forEach(b => { b.setAttribute('aria-selected','false'); });
+          btn.setAttribute('aria-selected','true');
+          document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+          const panel = document.getElementById('panel-' + btn.dataset.tab);
+          if(panel) panel.classList.add('active');
+        });
+      });
+    }
+
+    // -------------------- MODAL --------------------
+    const modalBack = $('modalBack');
+    function openModal(title, sub, rows, note){
+      $('modalTitle').textContent = title;
+      $('modalSub').textContent = sub || '';
+      const body = $('modalBody');
+      body.innerHTML = '<div class="detail-grid">' + rows.map(r => {
+        const full = r.full ? ' full' : '';
+        const val = r.html ? r.html : esc(display(r.value));
+        return '<div class="detail'+full+'"><div class="k">'+esc(r.label)+'</div><div class="v">'+val+'</div></div>';
+      }).join('') + '</div>' + (note ? '<div class="modal-note">'+note+'</div>' : '');
+      modalBack.classList.add('show');
+      modalBack.setAttribute('aria-hidden','false');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal(){
+      modalBack.classList.remove('show');
+      modalBack.setAttribute('aria-hidden','true');
+      document.body.style.overflow = '';
+    }
+    $('modalClose').addEventListener('click', closeModal);
+    modalBack.addEventListener('click', (e)=>{ if(e.target === modalBack) closeModal(); });
+    document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeModal(); });
+
+    // -------------------- CATEGORIAS (UI) --------------------
+    function renderCategoryChips(){
+      const box = $('liveCategories');
+      box.innerHTML = OSM_CATEGORIES.map(c => {
+        const checked = c.defaultOn ? 'checked' : '';
+        const cls = c.defaultOn ? 'cat checked' : 'cat';
+        return '<label class="'+cls+'" for="cat_'+esc(c.id)+'">'+
+          '<input type="checkbox" id="cat_'+esc(c.id)+'" data-cat="'+esc(c.id)+'" '+checked+'>'+
+          '<span>'+esc(c.label)+'</span></label>';
+      }).join('');
+      box.querySelectorAll('input[type="checkbox"]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          inp.closest('.cat').classList.toggle('checked', inp.checked);
+        });
+      });
+    }
+    function selectedCategories(){
+      const ids = Array.from(document.querySelectorAll('#liveCategories input[type="checkbox"]:checked')).map(i=>i.dataset.cat);
+      return OSM_CATEGORIES.filter(c => ids.includes(c.id));
+    }
+
+    // -------------------- BUSCA AO VIVO (OVERPASS) --------------------
+    function setLiveStatus(msg, type){
+      const el = $('liveStatus');
+      el.textContent = msg || '';
+      el.className = 'status' + (type ? ' ' + type : '');
+    }
+    function setLiveCoordsLabel(){
+      const el = $('liveCoordsLabel');
+      if(!userPos){
+        el.innerHTML = '<span class="pill">Localização não definida</span>';
+      } else {
+        el.innerHTML = '<span class="pill">Lat ' + userPos.lat.toFixed(5) + ', Lon ' + userPos.lon.toFixed(5) + '</span>';
+      }
+    }
+
+    function buildOverpassQuery(lat, lon, radiusM, categories, limit){
+      // Busca nwr com name e SEM website/contact:website. Agrupa por categoria em um único request.
+      const blocks = [];
+      categories.forEach(cat => {
+        cat.filters.forEach(f => {
+          const tag = JSON.stringify(f.k) + '=' + JSON.stringify(f.v);
+          blocks.push('nwr['+tag+']["name"]["website"!~".*"]["contact:website"!~".*"](around:'+radiusM+','+lat+','+lon+');');
+        });
+      });
+      // Sem categorias selecionadas -> nada
+      if(blocks.length === 0) return null;
+      return '[out:json][timeout:25];(' + blocks.join('') + ');out center tags ' + Math.max(10, Math.min(limit, 200)) + ';';
+    }
+
+    async function searchLive(){
+      if(!userPos){
+        setLiveStatus('Defina sua localização primeiro (clique em "Usar minha localização").', 'error');
+        return;
+      }
+      const cats = selectedCategories();
+      if(cats.length === 0){
+        setLiveStatus('Selecione pelo menos uma categoria.', 'error');
+        return;
+      }
+      const radiusKm = parseInt($('liveRadius').value, 10) || 25;
+      const radiusM = radiusKm * 1000;
+      const limit = parseInt($('liveLimit').value, 10) || 80;
+      const query = buildOverpassQuery(userPos.lat, userPos.lon, radiusM, cats, limit);
+      if(!query){ setLiveStatus('Selecione pelo menos uma categoria.', 'error'); return; }
+
+      const btn = $('btnSearchLive');
+      btn.disabled = true;
+      setLiveStatus('Consultando OpenStreetMap (Overpass API)... isso pode levar alguns segundos.', '');
+      $('liveResults').innerHTML = '';
+      $('liveMeta').textContent = 'Buscando...';
+
+      try{
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 30000);
+        const resp = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: 'data=' + encodeURIComponent(query),
+          signal: controller.signal
+        });
+        clearTimeout(t);
+        if(!resp.ok){
+          throw new Error('A API Overpass respondeu com erro HTTP ' + resp.status + '. Tente novamente em instantes ou reduza o raio/categorias.');
+        }
+        const data = await resp.json();
+        const elements = Array.isArray(data.elements) ? data.elements : [];
+        // Normalizar, deduplicar por type+id, calcular distância
+        const seen = new Set();
+        const items = [];
+        for(const el of elements){
+          const key = el.type + '/' + el.id;
+          if(seen.has(key)) continue;
+          seen.add(key);
+          const tags = el.tags || {};
+          const lat = (typeof el.lat === 'number') ? el.lat : (el.center && typeof el.center.lat === 'number' ? el.center.lat : null);
+          const lon = (typeof el.lon === 'number') ? el.lon : (el.center && typeof el.center.lon === 'number' ? el.center.lon : null);
+          if(lat == null || lon == null) continue;
+          // Garantia extra: sem website
+          if (tags.website || tags['contact:website']) continue;
+          if (!tags.name) continue;
+          const distKm = haversineKm(userPos.lat, userPos.lon, lat, lon);
+          items.push({
+            id: key,
+            type: el.type,
+            osmId: el.id,
+            name: tags.name,
+            category: categoryLabelFromTags(tags),
+            lat, lon,
+            distanceKm: distKm,
+            address: buildAddress(tags),
+            phone: tags.phone || tags['contact:phone'] || tags['contact:mobile'] || 'Não informado',
+            hours: tags.opening_hours || 'Não informado',
+            works: workDescription(tags),
+            osmUrl: osmLink(el),
+            mapsUrl: gmLink(lat, lon),
+            tags
+          });
+        }
+        items.sort((a,b) => a.distanceKm - b.distanceKm);
+        liveItems = items.slice(0, limit);
+        renderLiveResults(radiusKm, cats.length);
+        if(liveItems.length === 0){
+          setLiveStatus('Nenhum resultado encontrado com esses filtros. Tente aumentar o raio, marcar mais categorias ou mudar o ponto de busca.', 'error');
+        } else {
+          setLiveStatus('Busca concluída. Resultados obtidos do OpenStreetMap (Overpass).', 'ok');
+        }
+      } catch(err){
+        console.error(err);
+        const msg = (err && err.name === 'AbortError')
+          ? 'A consulta demorou demais (tempo esgotado). Tente reduzir o raio, diminuir categorias ou usar limite menor.'
+          : ('Não foi possível consultar a Overpass API. ' + (err && err.message ? err.message : 'Verifique sua conexão e tente novamente.'));
+        setLiveStatus(msg, 'error');
+        $('liveMeta').textContent = 'Falha na consulta.';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    function renderLiveResults(radiusKm, catsCount){
+      const box = $('liveResults');
+      const meta = $('liveMeta');
+      if(!liveItems.length){
+        meta.textContent = '0 resultados. Raio: ' + radiusKm + ' km.';
+        box.innerHTML = '<div class="empty"><strong>Nenhuma empresa encontrada</strong>Não há registros no OSM sem tag de site para as categorias/raio selecionados. Sugestões: aumente o raio, marque mais categorias ou tente outro ponto.</div>';
+        return;
+      }
+      meta.textContent = liveItems.length + ' resultado(s) (até o limite escolhido) • raio ' + radiusKm + ' km • ' + catsCount + ' categoria(s) selecionada(s) • fonte: OpenStreetMap/Overpass.';
+      box.innerHTML = liveItems.map((it, idx) => {
+        const dist = it.distanceKm.toFixed(1).replace('.', ',') + ' km';
+        return '<article class="card" data-live-idx="'+idx+'" tabindex="0" role="button" aria-label="Ver detalhes de '+esc(it.name)+'">' +
+          '<div class="card-top"><span class="badge live">AO VIVO • OSM</span><span class="badge">'+esc(dist)+'</span></div>' +
+          '<h3>'+esc(it.name)+'</h3>' +
+          '<div class="catline">'+esc(it.category)+'</div>' +
+          '<div class="kv">' +
+            '<div><span>Endereço:</span> '+esc(display(it.address))+'</div>' +
+            '<div><span>Telefone:</span> '+esc(display(it.phone))+'</div>' +
+            '<div><span>Site (OSM):</span> não cadastrado</div>' +
+          '</div>' +
+          '<div class="card-foot">Clique para ver detalhes</div>' +
+        '</article>';
+      }).join('');
+      box.querySelectorAll('[data-live-idx]').forEach(card => {
+        const open = () => openLiveModal(parseInt(card.getAttribute('data-live-idx'),10));
+        card.addEventListener('click', open);
+        card.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); open(); } });
+      });
+    }
+
+    function openLiveModal(idx){
+      const it = liveItems[idx];
+      if(!it) return;
+      const rows = [
+        {label:'Categoria (OSM)', value: it.category},
+        {label:'Distância aproximada', value: it.distanceKm.toFixed(2).replace('.', ',') + ' km do ponto buscado'},
+        {label:'Endereço', value: it.address, full:true},
+        {label:'Telefone', value: it.phone},
+        {label:'Horário de funcionamento', value: it.hours},
+        {label:'Como funciona / operação', value: it.works, full:true},
+        {label:'Coordenadas', value: it.lat.toFixed(6) + ', ' + it.lon.toFixed(6)},
+        {label:'Site cadastrado no OSM', value: 'Não cadastrado (ausência de website/contact:website)'},
+        {label:'Página no OpenStreetMap', html: '<a href="'+esc(it.osmUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(it.osmUrl)+'</a>', full:true},
+        {label:'Ver no Google Maps (coordenadas)', html: '<a href="'+esc(it.mapsUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(it.mapsUrl)+'</a>', full:true}
+      ];
+      const note = '<strong>Aviso de veracidade:</strong> dados vindos do OpenStreetMap (consulta ao vivo). “Sem site” = sem tag de site no OSM; a empresa pode ter site/redes sociais não cadastrados. Campos ausentes aparecem como “Não informado”. Confirme antes de abordar.';
+      openModal(it.name, 'Busca ao vivo (OpenStreetMap) • ' + it.category, rows, note);
+    }
+
+    function clearLive(){
+      liveItems = [];
+      $('liveResults').innerHTML = '';
+      $('liveMeta').textContent = 'Defina sua localização e clique em buscar.';
+      setLiveStatus('Resultados limpos.', '');
+    }
+
+    function askLocation(){
+      if(!navigator.geolocation){
+        setLiveStatus('Seu navegador não suporta geolocalização. Tente outro navegador (Chrome/Edge/Firefox).', 'error');
+        return;
+      }
+      setLiveStatus('Solicitando permissão de localização ao navegador...', '');
+      navigator.geolocation.getCurrentPosition((pos) => {
+        userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setLiveCoordsLabel();
+        setLiveStatus('Localização obtida com sucesso. Agora escolha o raio/categorias e clique em "Buscar empresas sem site".', 'ok');
+      }, (err) => {
+        let msg = 'Não foi possível obter sua localização.';
+        if(err && err.code === 1) msg = 'Permissão de localização negada. Permita o acesso à localização no navegador e tente novamente.';
+        else if(err && err.code === 2) msg = 'Localização indisponível no momento. Tente novamente.';
+        else if(err && err.code === 3) msg = 'Tempo esgotado ao obter localização. Tente novamente.';
+        setLiveStatus(msg, 'error');
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
+    }
+    // -------------------- CATÁLOGO VERIFICADO --------------------
+    function initCatalogFilters(){
+      const cities = Array.from(new Set(VERIFIED_CATALOG.map(x => x.city))).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      const cats = Array.from(new Set(VERIFIED_CATALOG.map(x => x.category))).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      const citySel = $('catCity');
+      cities.forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; citySel.appendChild(o); });
+      const catSel = $('catCategory');
+      cats.forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; catSel.appendChild(o); });
+    }
+
+    function getFilteredCatalog(){
+      const city = $('catCity').value;
+      const cat = $('catCategory').value;
+      const q = $('catQuery').value.trim().toLowerCase();
+      return VERIFIED_CATALOG.filter(item => {
+        if(city && item.city !== city) return false;
+        if(cat && item.category !== cat) return false;
+        if(q){
+          const hay = (item.name + ' ' + item.category + ' ' + item.city).toLowerCase();
+          if(!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderCatalog(){
+      const items = getFilteredCatalog();
+      const box = $('catalogResults');
+      $('catMeta').textContent = items.length + ' de ' + VERIFIED_CATALOG.length + ' empresa(s) verificadas (Google Maps, 20/12/2026, sem botão "Site").';
+      if(!items.length){
+        box.innerHTML = '<div class="empty"><strong>Nenhum resultado no catálogo</strong>Ajuste os filtros ou limpe a busca.</div>';
+        return;
+      }
+      box.innerHTML = items.map((it) => {
+        const idx = VERIFIED_CATALOG.indexOf(it);
+        return '<article class="card" data-cat-idx="'+idx+'" tabindex="0" role="button" aria-label="Ver detalhes de '+esc(it.name)+'">' +
+          '<div class="card-top"><span class="badge manual">VERIFICADO</span><span class="badge">'+esc(it.city)+'</span></div>' +
+          '<h3>'+esc(it.name)+'</h3>' +
+          '<div class="catline">'+esc(it.category)+'</div>' +
+          '<div class="kv">' +
+            '<div><span>Avaliação:</span> '+esc(fmtRating(it.rating, it.reviews))+'</div>' +
+            '<div><span>Porte:</span> '+esc(display(it.size))+'</div>' +
+            '<div><span>Site:</span> sem botão "Site" no Google Maps (20/12/2026)</div>' +
+          '</div>' +
+          '<div class="card-foot">Clique para ver detalhes</div>' +
+        '</article>';
+      }).join('');
+      box.querySelectorAll('[data-cat-idx]').forEach(card => {
+        const open = () => openCatalogModal(parseInt(card.getAttribute('data-cat-idx'),10));
+        card.addEventListener('click', open);
+        card.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); open(); } });
+      });
+    }
+
+    function openCatalogModal(idx){
+      const it = VERIFIED_CATALOG[idx];
+      if(!it) return;
+      const rows = [
+        {label:'Categoria', value: it.category},
+        {label:'Cidade', value: it.city},
+        {label:'Avaliação (Google Maps)', value: fmtRating(it.rating, it.reviews)},
+        {label:'Porte (estimativa informada)', value: it.size},
+        {label:'Endereço', value: it.address, full:true},
+        {label:'Telefone', value: it.phone},
+        {label:'Horário de funcionamento', value: it.hours},
+        {label:'Como funciona / operação', value: it.works, full:true},
+        {label:'Coordenadas (do registro)', value: it.lat.toFixed(6) + ', ' + it.lon.toFixed(6)},
+        {label:'Site', value: 'Sem botão "Site" no Google Maps na verificação de 20/12/2026'},
+        {label:'Ficha no Google Maps', html: '<a href="'+esc(it.mapsUrl)+'" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>', full:true}
+      ];
+      const note = '<strong>Aviso de veracidade:</strong> registro do catálogo verificado manualmente no Google Maps em 20/12/2026. Critério: ausência do botão “Site” na ficha naquele momento. Campos não coletados aparecem como “Não informado”. A empresa pode ter site/redes fora do Google Maps. Confirme antes de abordar.';
+      openModal(it.name, 'Catálogo verificado • ' + it.city, rows, note);
+    }
+
+    function clearCatalogFilters(){
+      $('catCity').value = '';
+      $('catCategory').value = '';
+      $('catQuery').value = '';
+      renderCatalog();
+    }
+
+    // -------------------- INIT / EVENTOS --------------------
+    function init(){
+      initTabs();
+      renderCategoryChips();
+      initCatalogFilters();
+      renderCatalog();
+      setLiveCoordsLabel();
+
+      $('btnLocate').addEventListener('click', askLocation);
+      $('btnSearchLive').addEventListener('click', searchLive);
+      $('btnClearLive').addEventListener('click', clearLive);
+      $('btnFilterCatalog').addEventListener('click', renderCatalog);
+      $('btnClearCatalog').addEventListener('click', clearCatalogFilters);
+      $('catQuery').addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ e.preventDefault(); renderCatalog(); } });
+      $('catCity').addEventListener('change', renderCatalog);
+      $('catCategory').addEventListener('change', renderCatalog);
+    }
+
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  })();
+  </script>
+</body>
+</html>
