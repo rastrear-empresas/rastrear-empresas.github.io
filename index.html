@@ -838,7 +838,7 @@
         {label:'Telefone', html: phoneHtml(it.phone)},
         {label:'Horário de funcionamento', value: it.hours},
         {label:'Como funciona / operação', value: it.works, full:true},
-        {label:'Coordenadas (do registro)', value: it.lat.toFixed(6) + ', ' + it.lon.toFixed(6)},
+        {label:'Coordenadas (do registro)', value: (typeof it.lat === 'number' && typeof it.lon === 'number') ? it.lat.toFixed(6) + ', ' + it.lon.toFixed(6) : 'Não informado'},
         {label:'Site', value: 'Sem botão "Site" no Google Maps na verificação/rechecagem (28/12/2026)'},
         {label:'Ficha no Google Maps', html: '<a href="'+esc(it.mapsUrl)+'" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>', full:true}
       ];
