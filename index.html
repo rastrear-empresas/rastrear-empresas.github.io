@@ -110,6 +110,9 @@
       el.className = 'msg' + (type ? ' ' + type : '');
     }
 
+    let currentKeyHash = null;
+    let accessWatchTimer = null;
+
     let appEncCache = null;
     async function getAppEnc() {
       if (!appEncCache) {
@@ -200,6 +203,60 @@
       $('gate').hidden = true;
     }
 
+    async function checkKeyAccess(hash) {
+      try {
+        const res = await fetch(FS_DOCS + '/' + FS_COLLECTION + '/' + hash + '?key=' + FS_API_KEY, { cache: 'no-store' });
+        if (res.status === 404) return 'deleted';
+        if (!res.ok) return 'unknown';
+        const doc = await res.json();
+        const f = doc.fields || {};
+        const enabled = !(f.enabled && f.enabled.booleanValue === false);
+        return enabled ? 'ok' : 'paused';
+      } catch (e) {
+        return 'unknown';
+      }
+    }
+
+    function stopAccessWatch() {
+      if (accessWatchTimer) clearInterval(accessWatchTimer);
+      accessWatchTimer = null;
+      currentKeyHash = null;
+    }
+
+    function revokeAccess(reason) {
+      stopAccessWatch();
+      try { localStorage.removeItem(LS_KEY); sessionStorage.removeItem(SS_KEY); } catch (e) {}
+      const host = $('appHost');
+      host.innerHTML = '';
+      host.hidden = true;
+      $('gate').hidden = false;
+      $('gateKey').value = '';
+      $('gateBtn').disabled = false;
+      showMsg($('gateMsg'), reason, 'error');
+      try { $('gateKey').focus(); } catch (e) {}
+    }
+
+    async function checkAccessOnce() {
+      const hash = currentKeyHash;
+      if (!hash) return;
+      const state = await checkKeyAccess(hash);
+      if (currentKeyHash !== hash) return;
+      if (state === 'paused') revokeAccess('Motivo: sua chave foi pausada pelo administrador.');
+      else if (state === 'deleted') revokeAccess('Motivo: sua chave foi excluída pelo administrador.');
+    }
+
+    function startAccessWatch(hash) {
+      stopAccessWatch();
+      currentKeyHash = hash;
+      accessWatchTimer = setInterval(() => {
+        if (!document.hidden) checkAccessOnce();
+      }, 3000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && currentKeyHash) checkAccessOnce();
+    });
+
     async function unlockWithKey(rawKey, opts) {
       opts = opts || {};
       const key = normalizeKey(rawKey);
@@ -218,6 +275,7 @@
         } catch (e) {}
       }
       showApp(html);
+      startAccessWatch(hash);
       markLogin(hash, doc.loggedIn);
     }
 

@@ -102,7 +102,7 @@
     </div>
 
     <section id="loginView" class="card login-card">
-      <p class="hint">Entre com a senha de administrador para visualizar o painel e criar chaves de 20 caracteres.</p>
+      <p class="hint">Entre com a senha de administrador para visualizar o painel e criar chaves de 20 caracteres. A sessão fica salva neste navegador até você clicar em Sair.</p>
       <form id="loginForm" autocomplete="off">
         <label for="adminPass">Senha de administrador</label>
         <input id="adminPass" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a senha aqui">
@@ -156,6 +156,8 @@
     const FS_COLLECTION = 'access_keys';
     const FS_DOCS = 'https://firestore.googleapis.com/v1/projects/' + FS_PROJECT + '/databases/(default)/documents';
     const ADMIN_EMAIL = 'admtelinha@gmail.com';
+    const ADMIN_UID = 'CX7zFF1mq8TOU5q6ElKffbJgQhf1';
+    const SESSION_KEY = 're_admin_session_v1';
     const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     const te = new TextEncoder();
@@ -199,10 +201,70 @@
 
     let adminMk = null;
     let idToken = null;
+    let refreshToken = null;
     let keysCache = [];
     let loadingKeys = false;
     let actionInFlight = false;
     let pollTimer = null;
+
+    // ---- Sessão salva ----
+    function saveAdminSession() {
+      if (!adminMk || !refreshToken) return;
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ v: 1, mk: b64u(adminMk), refreshToken }));
+      } catch (e) {}
+    }
+    function clearAdminSession() {
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    }
+    function loadAdminSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || !data.mk || !data.refreshToken) return null;
+        const mk = b64uToBytes(data.mk);
+        if (mk.length !== 32) return null;
+        return { mk, refreshToken: data.refreshToken };
+      } catch (e) {
+        return null;
+      }
+    }
+    async function refreshAdminToken(rt) {
+      const token = rt || refreshToken;
+      if (!token) throw new Error('Sessão expirada. Entre novamente.');
+      const res = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FS_API_KEY, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(token)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.id_token || !data.refresh_token || data.user_id !== ADMIN_UID) {
+        const err = new Error('Sessão expirada. Entre novamente.');
+        err.sessionInvalid = true;
+        throw err;
+      }
+      idToken = data.id_token;
+      refreshToken = data.refresh_token;
+      saveAdminSession();
+      return idToken;
+    }
+    async function adminFetch(url, options) {
+      options = options || {};
+      const run = () => {
+        const headers = Object.assign({}, options.headers || {}, { Authorization: 'Bearer ' + idToken });
+        return fetch(url, Object.assign({}, options, { headers }));
+      };
+      let res = await run();
+      if ((res.status === 401 || res.status === 403) && refreshToken) {
+        try {
+          await refreshAdminToken();
+          res = await run();
+        } catch (e) { /* tratado abaixo */ }
+      }
+      if (res.status === 401 || res.status === 403) throw new Error('Sessão expirada. Entre novamente.');
+      return res;
+    }
 
     // ---- Login ----
     async function decryptAdminMaster(password) {
@@ -233,8 +295,10 @@
         body: JSON.stringify({ email: ADMIN_EMAIL, password, returnSecureToken: true })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.idToken) throw new Error('Senha de administrador inválida.');
-      return data.idToken;
+      if (!res.ok || !data.idToken || !data.refreshToken || data.localId !== ADMIN_UID) {
+        throw new Error('Senha de administrador inválida.');
+      }
+      return data;
     }
 
     $('loginForm').addEventListener('submit', async (e) => {
@@ -250,9 +314,11 @@
       showMsg($('loginMsg'), 'Verificando senha...');
       try {
         const mk = await decryptAdminMaster(pass);
-        const token = await signInAdmin(pass);
+        const auth = await signInAdmin(pass);
         adminMk = mk;
-        idToken = token;
+        idToken = auth.idToken;
+        refreshToken = auth.refreshToken;
+        saveAdminSession();
         $('adminPass').value = '';
         showMsg($('loginMsg'), '');
         $('loginView').hidden = true;
@@ -270,8 +336,10 @@
     function logout(message) {
       adminMk = null;
       idToken = null;
+      refreshToken = null;
       keysCache = [];
       actionInFlight = false;
+      clearAdminSession();
       stopPolling();
       $('keyList').innerHTML = '';
       $('panelView').hidden = true;
@@ -288,8 +356,7 @@
       do {
         const url = FS_DOCS + '/' + FS_COLLECTION + '?pageSize=300&key=' + FS_API_KEY +
           (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
-        const res = await fetch(url, { headers: { Authorization: 'Bearer ' + idToken } });
-        if (res.status === 401 || res.status === 403) throw new Error('Sessão expirada. Entre novamente.');
+        const res = await adminFetch(url);
         if (!res.ok) throw new Error('Falha ao carregar chaves (' + res.status + ').');
         const j = await res.json();
         (j.documents || []).forEach((d) => docs.push(d));
@@ -380,12 +447,11 @@
       actionInFlight = true;
       btn.disabled = true;
       try {
-        const res = await fetch(FS_DOCS + '/' + FS_COLLECTION + '/' + k.id + '?key=' + FS_API_KEY + '&updateMask.fieldPaths=enabled', {
+        const res = await adminFetch(FS_DOCS + '/' + FS_COLLECTION + '/' + k.id + '?key=' + FS_API_KEY + '&updateMask.fieldPaths=enabled', {
           method: 'PATCH',
-          headers: { Authorization: 'Bearer ' + idToken, 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ fields: { enabled: { booleanValue: enabled } } })
         });
-        if (res.status === 401 || res.status === 403) throw new Error('Sessão expirada. Entre novamente.');
         if (!res.ok) throw new Error('Falha ao ' + (enabled ? 'retomar' : 'pausar') + ' chave (' + res.status + ').');
         showMsg($('panelMsg'), '');
         await refreshKeys(true);
@@ -404,11 +470,9 @@
       actionInFlight = true;
       btn.disabled = true;
       try {
-        const res = await fetch(FS_DOCS + '/' + FS_COLLECTION + '/' + k.id + '?key=' + FS_API_KEY, {
-          method: 'DELETE',
-          headers: { Authorization: 'Bearer ' + idToken }
+        const res = await adminFetch(FS_DOCS + '/' + FS_COLLECTION + '/' + k.id + '?key=' + FS_API_KEY, {
+          method: 'DELETE'
         });
-        if (res.status === 401 || res.status === 403) throw new Error('Sessão expirada. Entre novamente.');
         if (!res.ok) throw new Error('Falha ao excluir chave (' + res.status + ').');
         showMsg($('panelMsg'), '');
         await refreshKeys(true);
@@ -533,9 +597,9 @@
         renderKeys();
         if (!silent) showMsg($('panelMsg'), '');
       } catch (err) {
-        if (silent) {
-          if (/Sessão expirada/.test(err.message || '')) logout('Sessão expirada. Entre novamente.');
-        } else {
+        if (/Sessão expirada/.test(err.message || '')) {
+          logout('Sessão expirada. Entre novamente.');
+        } else if (!silent) {
           showMsg($('panelMsg'), err && err.message ? err.message : 'Falha ao carregar chaves.', 'error');
         }
       } finally {
@@ -582,12 +646,11 @@
         loggedIn: { booleanValue: false },
         createdAt: { integerValue: String(Date.now()) }
       };
-      const res = await fetch(FS_DOCS + '/' + FS_COLLECTION + '?documentId=' + hash + '&key=' + FS_API_KEY, {
+      const res = await adminFetch(FS_DOCS + '/' + FS_COLLECTION + '?documentId=' + hash + '&key=' + FS_API_KEY, {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + idToken, 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ fields })
       });
-      if (res.status === 401 || res.status === 403) throw new Error('Sessão expirada. Entre novamente.');
       if (!res.ok) throw new Error('Falha ao criar chave (' + res.status + ').');
       return key;
     }
@@ -617,6 +680,42 @@
         btn.textContent = 'Criar chave';
       }
     });
+
+    // ---- Retomar sessão salva ao abrir o painel ----
+    async function restoreAdminSession() {
+      const saved = loadAdminSession();
+      if (!saved) return false;
+      const btn = $('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Entrando...';
+      showMsg($('loginMsg'), 'Retomando sessão salva...');
+      try {
+        adminMk = saved.mk;
+        refreshToken = saved.refreshToken;
+        await refreshAdminToken(saved.refreshToken);
+        showMsg($('loginMsg'), '');
+        $('loginView').hidden = true;
+        $('panelView').hidden = false;
+        await refreshKeys(false);
+        startPolling();
+        return true;
+      } catch (err) {
+        adminMk = null;
+        idToken = null;
+        refreshToken = null;
+        if (err && err.sessionInvalid) {
+          clearAdminSession();
+          showMsg($('loginMsg'), 'Sua sessão salva expirou. Entre com a senha novamente.', 'error');
+        } else {
+          showMsg($('loginMsg'), 'Não foi possível retomar a sessão salva agora. Verifique a conexão ou entre com a senha.', 'error');
+        }
+        return false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no painel';
+      }
+    }
+    restoreAdminSession();
   })();
   </script>
 </body>
