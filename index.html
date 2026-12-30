@@ -14,25 +14,22 @@
       --bg:#1f2125; --bg2:#282b30; --ink:#e8eaee; --muted:#b2bac5; --line:#3a3f47;
       --brand:#2aa79a; --brand2:#5fd3c7; --brandSoft:#243735; --danger:#f87171; --ok:#6ee7a8;
       --card:#2a2d33; --surface2:#30343b; --input:#23262b; --focus:#5fd3c7;
-      --shadow:0 8px 28px rgba(0,0,0,.28); --radius:16px;
+      --shadow:0 8px 28px rgba(0,0,0,.28);
     }
     *{box-sizing:border-box}
     [hidden]{display:none !important}
     html,body{min-height:100%}
     body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#2a2d33 0%,var(--bg) 260px);line-height:1.45}
-    a{color:var(--brand2)}
     button{font:inherit}
     .gate{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:linear-gradient(180deg,#2a2d33 0%,var(--bg) 300px)}
-    .gate-card{width:100%;max-width:580px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 24px;box-shadow:var(--shadow)}
+    .gate-card{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 24px;box-shadow:var(--shadow)}
     .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9be7de;background:var(--brandSoft);border:1px solid #35524e;padding:6px 10px;border-radius:999px;margin-bottom:12px}
     h1{margin:0 0 10px;font-size:clamp(26px,4.5vw,36px);line-height:1.1;letter-spacing:-.02em;color:#f3f5f7}
     .gate-lead{margin:0 0 18px;color:var(--muted);font-size:15px}
     label{display:block;font-size:12px;font-weight:700;color:#d6dbe2;margin-bottom:6px}
-    input[type="text"],input[type="password"],select,textarea{width:100%;padding:11px 12px;border:1px solid #4a515c;border-radius:10px;font:inherit;font-size:14px;color:var(--ink);background:var(--input)}
-    textarea{resize:vertical;min-height:76px}
-    #gateKey,#adminPass,#keyValue,.key-item textarea{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;font-size:12px;word-break:break-all}
-    select option{background:#2a2d33;color:#e8eaee}
-    select:focus,input:focus,textarea:focus,button:focus{outline:2px solid var(--focus);outline-offset:1px}
+    input[type="text"]{width:100%;padding:12px 14px;border:1px solid #4a515c;border-radius:10px;font:inherit;font-size:14px;color:var(--ink);background:var(--input)}
+    #gateKey{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;font-size:18px;letter-spacing:.16em;text-transform:uppercase;text-align:center}
+    input:focus,button:focus{outline:2px solid var(--focus);outline-offset:1px}
     .gate-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
     .check{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer}
     .check input{margin:0;accent-color:var(--brand)}
@@ -40,39 +37,13 @@
     .btn-primary{background:var(--brand);color:#102322}
     .btn-primary:hover{background:#3ab8ab}
     .btn-primary:disabled{opacity:.65;cursor:not-allowed}
-    .btn-secondary{background:var(--surface2);color:var(--ink);border-color:#4a515c}
-    .btn-secondary:hover{background:#3a3f47}
-    .linkbtn{appearance:none;background:none;border:0;padding:0;color:var(--brand2);font-size:13px;text-decoration:underline;cursor:pointer}
-    .linkbtn:hover{color:#8fe6dc}
-    .msg{font-size:13px;color:var(--muted);min-height:1.2em;margin:8px 0 0}
+    .msg{font-size:13px;color:var(--muted);min-height:1.3em;margin:8px 0 0}
     .msg.error{color:var(--danger)}
     .msg.ok{color:var(--ok)}
-    .gate-foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .gate-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
     .app-host{position:fixed;inset:0;background:var(--bg)}
     .app-host iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
-    .fab{position:fixed;right:14px;bottom:14px;z-index:20;width:42px;height:42px;border-radius:50%;border:1px solid #4a515c;background:rgba(42,45,51,.78);color:#dce2ea;font-size:19px;line-height:1;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);opacity:.45;transition:.15s}
-    .fab:hover,.fab:focus{opacity:1;background:#30343b}
-    .modal-back{position:fixed;inset:0;z-index:50;background:rgba(10,12,14,.68);display:none;align-items:center;justify-content:center;padding:18px}
-    .modal-back.show{display:flex}
-    .modal{background:var(--card);max-width:700px;width:100%;max-height:calc(100vh - 36px);overflow:auto;border-radius:18px;border:1px solid #4a515c;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-    .modal-head{padding:18px 20px;border-bottom:1px solid #3f454e;display:flex;justify-content:space-between;gap:14px;align-items:flex-start;position:sticky;top:0;background:var(--card);border-radius:18px 18px 0 0}
-    .modal-head h2{margin:0 0 5px;font-size:21px;line-height:1.2;color:#f3f5f7}
-    .modal-head .sub{color:var(--muted);font-size:13px}
-    .close{appearance:none;border:1px solid #4a515c;background:var(--surface2);color:var(--ink);width:36px;height:36px;border-radius:10px;font-size:22px;line-height:1;cursor:pointer;flex:0 0 auto}
-    .close:hover{background:#3a3f47}
-    .modal-body{padding:18px 20px}
-    .hint{font-size:13px;color:var(--muted);margin:0 0 14px}
-    .actions-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
-    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .key-out{margin-top:16px}
-    .key-out textarea,.key-item textarea{min-height:58px}
-    .admin-foot{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
-    h3{font-size:14px;margin:18px 0 8px;color:#f0f2f5}
-    .key-list{display:grid;gap:10px}
-    .key-item{background:#30343b;border:1px solid #444a54;border-radius:12px;padding:10px 12px}
-    .key-meta{font-size:12px;color:var(--muted);margin-bottom:6px}
-    .key-item .actions-row{margin-top:6px}
-    @media (max-width:640px){.gate-card{padding:22px 18px}.grid2{grid-template-columns:1fr}.gate-row{align-items:flex-start;flex-direction:column}.gate-row .btn{width:100%}}
+    @media (max-width:640px){.gate-card{padding:22px 18px}.gate-row{align-items:flex-start;flex-direction:column}.gate-row .btn{width:100%}}
   </style>
 </head>
 <body>
@@ -80,93 +51,37 @@
     <div class="gate-card">
       <div class="eyebrow">Acesso restrito</div>
       <h1>Rastrear empresas sem site</h1>
-      <p class="gate-lead">Este site é protegido. Informe uma chave de acesso válida para continuar.</p>
+      <p class="gate-lead">Este site é protegido. Informe sua chave de acesso de 20 caracteres para continuar.</p>
       <form id="gateForm" autocomplete="off">
         <label for="gateKey">Chave de acesso</label>
-        <textarea id="gateKey" rows="3" placeholder="Cole sua chave de acesso aqui" spellcheck="false" autocomplete="off"></textarea>
+        <input id="gateKey" type="text" maxlength="20" placeholder="XXXXXXXXXXXXXXXXXXXX" spellcheck="false" autocomplete="off" autocapitalize="characters" inputmode="text">
         <div class="gate-row">
           <label class="check"><input type="checkbox" id="gateRemember" checked> Manter conectado neste navegador</label>
           <button class="btn btn-primary" id="gateBtn" type="submit">Entrar</button>
         </div>
         <p id="gateMsg" class="msg" role="status"></p>
       </form>
-      <div class="gate-foot">
-        <span class="hint" style="margin:0">Sem chave? Solicite ao administrador.</span>
-        <button class="linkbtn" id="openAdminGate" type="button">Painel de administração</button>
-      </div>
+      <div class="gate-foot">Sem chave? Solicite ao administrador.</div>
     </div>
   </div>
 
   <div id="appHost" class="app-host" hidden></div>
-  <button id="adminFab" class="fab" type="button" title="Painel de administração" aria-label="Abrir painel de administração" hidden>&#9881;</button>
-
-  <div id="adminBack" class="modal-back" aria-hidden="true">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
-      <div class="modal-head">
-        <div>
-          <h2 id="adminTitle">Painel de administração</h2>
-          <div class="sub">Crie chaves de acesso aleatórias para o site.</div>
-        </div>
-        <button class="close" id="adminClose" type="button" aria-label="Fechar">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div id="adminLogin">
-          <p class="hint">Informe a senha de administrador para desbloquear a geração de chaves. A senha não é armazenada no navegador.</p>
-          <form id="adminForm" autocomplete="off">
-            <label for="adminPass">Senha de administrador</label>
-            <input id="adminPass" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a senha aqui">
-            <div class="actions-row"><button class="btn btn-primary" id="adminBtn" type="submit">Entrar no painel</button></div>
-            <p id="adminMsg" class="msg" role="status"></p>
-          </form>
-        </div>
-        <div id="adminPanel" hidden>
-          <p class="hint">Autenticado. As chaves geradas são aleatórias e autocontidas: funcionam em qualquer dispositivo, sem cadastro em servidor. Copie e guarde cada chave, pois ela não poderá ser consultada novamente depois que esta página for fechada.</p>
-          <form id="keyForm" autocomplete="off">
-            <div class="grid2">
-              <div>
-                <label for="keyTtl">Validade da chave</label>
-                <select id="keyTtl">
-                  <option value="1">1 dia</option>
-                  <option value="7">7 dias</option>
-                  <option value="30" selected>30 dias</option>
-                  <option value="90">90 dias</option>
-                  <option value="365">1 ano</option>
-                  <option value="0">Sem validade</option>
-                </select>
-              </div>
-              <div>
-                <label for="keyLabel">Identificação (opcional)</label>
-                <input id="keyLabel" type="text" maxlength="60" placeholder="Ex.: cliente, equipe...">
-              </div>
-            </div>
-            <div class="actions-row"><button class="btn btn-primary" id="keyBtn" type="submit">Gerar chave aleatória</button></div>
-          </form>
-          <div id="keyOut" class="key-out" hidden>
-            <label for="keyValue">Chave gerada</label>
-            <textarea id="keyValue" rows="4" readonly spellcheck="false"></textarea>
-            <div class="actions-row"><button class="btn btn-secondary" id="keyCopy" type="button">Copiar chave</button><span id="keyCopied" class="msg ok" role="status"></span></div>
-          </div>
-          <div id="keyListWrap" hidden>
-            <h3>Chaves geradas nesta sessão</h3>
-            <div id="keyList" class="key-list"></div>
-          </div>
-          <div class="admin-foot">
-            <button class="btn btn-secondary" id="adminLogout" type="button">Sair do painel</button>
-            <button class="btn btn-secondary" id="siteLogout" type="button">Sair do site (bloquear novamente)</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <script>
   (() => {
     'use strict';
     const $ = (id) => document.getElementById(id);
     const APP_FILE = 'data/app.enc.json';
-    const ADMIN_FILE = 'data/admin-config.json';
     const LS_KEY = 're_access_key_v1';
     const SS_KEY = 're_access_key_session_v1';
+
+    // Firebase (Firestore REST) + chave pública do app web.
+    const FS_PROJECT = 'rastrear-empresas-sem-si-7cb23';
+    const FS_API_KEY = 'AIzaSyAhYOo-VePAC0BvBu_Q4Rnfp9PFaOc9JNY';
+    const FS_COLLECTION = 'access_keys';
+    const FS_DOCS = 'https://firestore.googleapis.com/v1/projects/' + FS_PROJECT + '/databases/(default)/documents';
+    const KEY_ALPHABET_RE = /^[A-HJ-NP-Z2-9]{20}$/;
+
     const te = new TextEncoder();
     const td = new TextDecoder();
 
@@ -178,18 +93,21 @@
       for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       return out;
     }
-    function bytesToB64u(bytes) {
+    function bytesToHex(bytes) {
       const b = new Uint8Array(bytes);
-      let bin = '';
-      for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      let s = '';
+      for (let i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, '0');
+      return s;
+    }
+    async function sha256Bytes(text) {
+      return new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(text)));
+    }
+    function normalizeKey(key) {
+      return String(key || '').trim().toUpperCase().replace(/\s+/g, '');
     }
     function showMsg(el, text, type) {
       el.textContent = text || '';
       el.className = 'msg' + (type ? ' ' + type : '');
-    }
-    function normalizeToken(token) {
-      return String(token || '').trim().replace(/\s+/g, '');
     }
 
     let appEncCache = null;
@@ -213,30 +131,63 @@
       } catch (e) { throw new Error('Chave inválida.'); }
       return td.decode(pt);
     }
-    async function payloadFromToken(token) {
-      const t = normalizeToken(token);
-      const parts = t.split('.');
-      if (parts.length !== 3 || parts[0] !== 'RE1') throw new Error('Formato de chave inválido.');
-      let sBytes, combined;
-      try {
-        sBytes = b64uToBytes(parts[1]);
-        combined = b64uToBytes(parts[2]);
-      } catch (e) { throw new Error('Formato de chave inválido.'); }
-      if (sBytes.length !== 16 || combined.length !== 68) throw new Error('Formato de chave inválido.');
-      const iv = combined.slice(0, 12);
-      const ct = combined.slice(12);
-      const k = await crypto.subtle.importKey('raw', sBytes, { name: 'AES-GCM' }, false, ['decrypt']);
-      let payloadBuf;
-      try {
-        payloadBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct);
-      } catch (e) { throw new Error('Chave inválida.'); }
-      if (payloadBuf.byteLength !== 40) throw new Error('Chave inválida.');
-      const view = new DataView(payloadBuf);
-      const exp = Number(view.getBigUint64(0, false)) || null;
-      if (exp && Date.now() > exp) throw new Error('Esta chave expirou.');
-      const mk = new Uint8Array(payloadBuf, 8, 32);
-      return { mk, exp };
+
+    async function fetchKeyDoc(hash) {
+      const res = await fetch(FS_DOCS + '/' + FS_COLLECTION + '/' + hash + '?key=' + FS_API_KEY, { cache: 'no-store' });
+      if (res.status === 404) throw new Error('Chave inválida.');
+      if (!res.ok) throw new Error('Não foi possível validar a chave agora (' + res.status + ').');
+      const doc = await res.json();
+      const f = doc.fields || {};
+      return {
+        name: f.name && f.name.stringValue,
+        wrapped: f.wrapped && f.wrapped.stringValue,
+        iv: f.iv && f.iv.stringValue,
+        enabled: !(f.enabled && f.enabled.booleanValue === false),
+        loggedIn: !!(f.loggedIn && f.loggedIn.booleanValue === true)
+      };
     }
+
+    async function unwrapMasterKey(key, doc) {
+      const hashBytes = await sha256Bytes(key);
+      let aesKey;
+      try {
+        aesKey = await crypto.subtle.importKey('raw', hashBytes, { name: 'AES-GCM' }, false, ['decrypt']);
+      } catch (e) { throw new Error('Chave inválida.'); }
+      let mkBuf;
+      try {
+        if (!doc.wrapped || !doc.iv) throw new Error('missing');
+        mkBuf = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: b64uToBytes(doc.iv) },
+          aesKey,
+          b64uToBytes(doc.wrapped)
+        );
+      } catch (e) { throw new Error('Chave inválida.'); }
+      const mk = new Uint8Array(mkBuf);
+      if (mk.length !== 32) throw new Error('Chave inválida.');
+      return mk;
+    }
+
+    async function markLogin(hash, wasLoggedIn) {
+      const now = Date.now();
+      const fields = {
+        loggedIn: { booleanValue: true },
+        lastLoginAt: { integerValue: String(now) }
+      };
+      const mask = ['loggedIn', 'lastLoginAt'];
+      if (!wasLoggedIn) {
+        fields.activatedAt = { integerValue: String(now) };
+        mask.push('activatedAt');
+      }
+      const qs = mask.map((f) => 'updateMask.fieldPaths=' + encodeURIComponent(f)).join('&');
+      try {
+        await fetch(FS_DOCS + '/' + FS_COLLECTION + '/' + hash + '?key=' + FS_API_KEY + '&' + qs, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ fields })
+        });
+      } catch (e) { /* status update is best-effort */ }
+    }
+
     function showApp(html) {
       const host = $('appHost');
       host.innerHTML = '';
@@ -247,37 +198,48 @@
       host.appendChild(iframe);
       host.hidden = false;
       $('gate').hidden = true;
-      $('adminFab').hidden = false;
     }
-    async function unlockWithToken(token, opts) {
+
+    async function unlockWithKey(rawKey, opts) {
       opts = opts || {};
-      const tokenNorm = normalizeToken(token);
-      const payload = await payloadFromToken(tokenNorm);
-      const html = await decryptApp(payload.mk);
+      const key = normalizeKey(rawKey);
+      if (!KEY_ALPHABET_RE.test(key)) throw new Error('A chave deve ter 20 caracteres válidos.');
+      const hash = bytesToHex(await sha256Bytes(key));
+      const doc = await fetchKeyDoc(hash);
+      if (!doc.enabled) throw new Error('Esta chave está desativada.');
+      const mk = await unwrapMasterKey(key, doc);
+      const html = await decryptApp(mk);
       if (opts.persist !== false) {
         try {
           localStorage.removeItem(LS_KEY);
           sessionStorage.removeItem(SS_KEY);
-          if (opts.remember !== false) localStorage.setItem(LS_KEY, tokenNorm);
-          else sessionStorage.setItem(SS_KEY, tokenNorm);
+          if (opts.remember !== false) localStorage.setItem(LS_KEY, key);
+          else sessionStorage.setItem(SS_KEY, key);
         } catch (e) {}
       }
       showApp(html);
+      markLogin(hash, doc.loggedIn);
     }
 
     // ---- Gate ----
+    $('gateKey').addEventListener('input', () => {
+      const el = $('gateKey');
+      const upper = el.value.toUpperCase();
+      if (el.value !== upper) el.value = upper;
+    });
+
     $('gateForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const token = $('gateKey').value;
-      if (!normalizeToken(token)) {
-        showMsg($('gateMsg'), 'Informe uma chave de acesso.', 'error');
+      const key = normalizeKey($('gateKey').value);
+      if (!key) {
+        showMsg($('gateMsg'), 'Informe sua chave de acesso.', 'error');
         return;
       }
       const btn = $('gateBtn');
       btn.disabled = true;
       showMsg($('gateMsg'), 'Validando chave...');
       try {
-        await unlockWithToken(token, { persist: true, remember: $('gateRemember').checked });
+        await unlockWithKey(key, { persist: true, remember: $('gateRemember').checked });
         showMsg($('gateMsg'), '');
       } catch (err) {
         showMsg($('gateMsg'), err && err.message ? err.message : 'Chave inválida.', 'error');
@@ -292,211 +254,14 @@
       if (stored) {
         showMsg($('gateMsg'), 'Validando chave salva...');
         try {
-          await unlockWithToken(stored, { persist: false });
+          await unlockWithKey(stored, { persist: false });
           return;
         } catch (err) {
           try { localStorage.removeItem(LS_KEY); sessionStorage.removeItem(SS_KEY); } catch (e) {}
           showMsg($('gateMsg'), 'A chave salva expirou ou é inválida. Informe outra chave.', 'error');
         }
       }
-      if (location.hash === '#admin') openAdmin();
     }
-
-    // ---- Admin ----
-    let adminMk = null;
-    const generatedKeys = [];
-
-    function openAdmin() {
-      $('adminBack').classList.add('show');
-      $('adminBack').setAttribute('aria-hidden', 'false');
-      if (adminMk) {
-        $('adminLogin').hidden = true;
-        $('adminPanel').hidden = false;
-      } else {
-        $('adminLogin').hidden = false;
-        $('adminPanel').hidden = true;
-      }
-      $('adminPass').value = '';
-      showMsg($('adminMsg'), '');
-      setTimeout(() => {
-        const el = adminMk ? $('keyTtl') : $('adminPass');
-        if (el && el.focus) el.focus();
-      }, 30);
-    }
-    function closeAdmin() {
-      $('adminBack').classList.remove('show');
-      $('adminBack').setAttribute('aria-hidden', 'true');
-      $('adminPass').value = '';
-      showMsg($('adminMsg'), '');
-    }
-    $('openAdminGate').addEventListener('click', openAdmin);
-    $('adminFab').addEventListener('click', openAdmin);
-    $('adminClose').addEventListener('click', closeAdmin);
-    $('adminBack').addEventListener('click', (e) => { if (e.target === $('adminBack')) closeAdmin(); });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && $('adminBack').classList.contains('show')) closeAdmin();
-    });
-
-    async function loginAdmin(password) {
-      const res = await fetch(ADMIN_FILE, { cache: 'no-store' });
-      if (!res.ok) throw new Error('Configuração de administrador não encontrada (' + res.status + ').');
-      const cfg = await res.json();
-      const baseKey = await crypto.subtle.importKey('raw', te.encode(password), 'PBKDF2', false, ['deriveKey']);
-      const kek = await crypto.subtle.deriveKey({
-        name: 'PBKDF2',
-        salt: b64uToBytes(cfg.kdf.salt),
-        iterations: cfg.kdf.iterations,
-        hash: cfg.kdf.hash || 'SHA-256'
-      }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-      let mkBuf;
-      try {
-        mkBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64uToBytes(cfg.iv) }, kek, b64uToBytes(cfg.ct));
-      } catch (e) {
-        throw new Error('Senha de administrador inválida.');
-      }
-      const mk = new Uint8Array(mkBuf);
-      if (mk.length !== 32) throw new Error('Configuração de administrador inválida.');
-      return mk;
-    }
-
-    $('adminForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const pass = $('adminPass').value.trim();
-      if (!pass) {
-        showMsg($('adminMsg'), 'Informe a senha de administrador.', 'error');
-        return;
-      }
-      const btn = $('adminBtn');
-      btn.disabled = true;
-      btn.textContent = 'Verificando...';
-      showMsg($('adminMsg'), 'Verificando senha...');
-      try {
-        adminMk = await loginAdmin(pass);
-        $('adminPass').value = '';
-        showMsg($('adminMsg'), '');
-        $('adminLogin').hidden = true;
-        $('adminPanel').hidden = false;
-      } catch (err) {
-        showMsg($('adminMsg'), err && err.message ? err.message : 'Senha inválida.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Entrar no painel';
-      }
-    });
-
-    async function createKey(mkBytes, days) {
-      const s = crypto.getRandomValues(new Uint8Array(16));
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const exp = days > 0 ? Date.now() + days * 86400000 : 0;
-      const payload = new Uint8Array(40);
-      new DataView(payload.buffer).setBigUint64(0, BigInt(exp), false);
-      payload.set(mkBytes, 8);
-      const k = await crypto.subtle.importKey('raw', s, { name: 'AES-GCM' }, false, ['encrypt']);
-      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, payload));
-      const combined = new Uint8Array(12 + ct.length);
-      combined.set(iv, 0);
-      combined.set(ct, 12);
-      return 'RE1.' + bytesToB64u(s) + '.' + bytesToB64u(combined);
-    }
-
-    function copyText(text, targetEl, feedbackEl) {
-      const done = (ok) => {
-        if (!feedbackEl) return;
-        feedbackEl.textContent = ok ? 'Copiado!' : 'Não foi possível copiar. Selecione o texto manualmente.';
-        feedbackEl.className = 'msg ' + (ok ? 'ok' : 'error');
-        setTimeout(() => { if (feedbackEl.textContent === 'Copiado!') feedbackEl.textContent = ''; }, 2200);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => done(true)).catch(() => {
-          try { targetEl.focus(); targetEl.select(); done(document.execCommand('copy')); } catch (e) { done(false); }
-        });
-      } else {
-        try { targetEl.focus(); targetEl.select(); done(document.execCommand('copy')); } catch (e) { done(false); }
-      }
-    }
-
-    function renderKeyList() {
-      const wrap = $('keyListWrap');
-      const list = $('keyList');
-      list.innerHTML = '';
-      if (!generatedKeys.length) { wrap.hidden = true; return; }
-      wrap.hidden = false;
-      generatedKeys.slice().reverse().forEach((entry) => {
-        const item = document.createElement('div');
-        item.className = 'key-item';
-        const meta = document.createElement('div');
-        meta.className = 'key-meta';
-        const expTxt = entry.exp ? ('expira em ' + new Date(entry.exp).toLocaleString('pt-BR')) : 'sem validade';
-        meta.textContent = (entry.label ? entry.label + ' • ' : '') + 'gerada em ' + new Date(entry.createdAt).toLocaleString('pt-BR') + ' • ' + expTxt;
-        const ta = document.createElement('textarea');
-        ta.rows = 3;
-        ta.readOnly = true;
-        ta.spellcheck = false;
-        ta.value = entry.token;
-        const row = document.createElement('div');
-        row.className = 'actions-row';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn btn-secondary';
-        btn.textContent = 'Copiar';
-        const fb = document.createElement('span');
-        fb.className = 'msg ok';
-        btn.addEventListener('click', () => copyText(entry.token, ta, fb));
-        row.appendChild(btn);
-        row.appendChild(fb);
-        item.appendChild(meta);
-        item.appendChild(ta);
-        item.appendChild(row);
-        list.appendChild(item);
-      });
-    }
-
-    $('keyForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!adminMk) return;
-      const btn = $('keyBtn');
-      btn.disabled = true;
-      try {
-        const days = parseInt($('keyTtl').value, 10) || 0;
-        const label = $('keyLabel').value.trim();
-        const token = await createKey(adminMk, days);
-        const createdAt = Date.now();
-        const exp = days > 0 ? createdAt + days * 86400000 : null;
-        generatedKeys.push({ token, label, exp, createdAt });
-        $('keyValue').value = token;
-        $('keyOut').hidden = false;
-        $('keyCopied').textContent = '';
-        $('keyLabel').value = '';
-        renderKeyList();
-      } catch (err) {
-        showMsg($('adminMsg'), 'Não foi possível gerar a chave: ' + (err && err.message ? err.message : 'erro desconhecido'), 'error');
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    $('keyCopy').addEventListener('click', () => copyText($('keyValue').value, $('keyValue'), $('keyCopied')));
-
-    $('adminLogout').addEventListener('click', () => {
-      adminMk = null;
-      $('adminLogin').hidden = false;
-      $('adminPanel').hidden = true;
-      $('adminPass').value = '';
-      showMsg($('adminMsg'), 'Você saiu do painel de administração. As chaves já geradas continuam válidas.', '');
-    });
-
-    $('siteLogout').addEventListener('click', () => {
-      adminMk = null;
-      try { localStorage.removeItem(LS_KEY); sessionStorage.removeItem(SS_KEY); } catch (e) {}
-      $('appHost').innerHTML = '';
-      $('appHost').hidden = true;
-      $('adminFab').hidden = true;
-      $('gate').hidden = false;
-      $('gateKey').value = '';
-      showMsg($('gateMsg'), '');
-      closeAdmin();
-      setTimeout(() => { if ($('gateKey')) $('gateKey').focus(); }, 30);
-    });
 
     initGate();
   })();

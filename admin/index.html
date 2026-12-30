@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#24262b">
+  <title>Painel de administração — Rastrear Empresas sem Site</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='14' width='64' height='64' fill='%230f766e'/%3E%3Cpath d='M20 42l8-10 6 7 10-14' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='44' cy='25' r='3' fill='%23a7f3d0'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      color-scheme: dark;
+      --bg:#1f2125; --ink:#e8eaee; --muted:#b2bac5; --line:#3a3f47;
+      --brand:#2aa79a; --brand2:#5fd3c7; --brandSoft:#243735; --danger:#f87171; --ok:#6ee7a8; --warn:#f0c36a;
+      --card:#2a2d33; --surface2:#30343b; --input:#23262b; --focus:#5fd3c7;
+      --shadow:0 8px 28px rgba(0,0,0,.28);
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none !important}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#2a2d33 0%,var(--bg) 260px);line-height:1.45;min-height:100vh}
+    a{color:var(--brand2)}
+    button{font:inherit}
+    .wrap{max-width:1080px;margin:0 auto;padding:26px 18px 50px}
+    .top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9be7de;background:var(--brandSoft);border:1px solid #35524e;padding:6px 10px;border-radius:999px;margin-bottom:10px}
+    h1{margin:0 0 6px;font-size:clamp(24px,4vw,34px);line-height:1.1;color:#f3f5f7}
+    .sub{color:var(--muted);font-size:14px;margin:0}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+    .login-card{max-width:540px;margin:6vh auto 0}
+    label{display:block;font-size:12px;font-weight:700;color:#d6dbe2;margin-bottom:6px}
+    input[type="text"],input[type="password"]{width:100%;padding:11px 12px;border:1px solid #4a515c;border-radius:10px;font:inherit;font-size:14px;color:var(--ink);background:var(--input)}
+    #adminPass{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;font-size:12px}
+    input:focus,button:focus{outline:2px solid var(--focus);outline-offset:1px}
+    .btn{appearance:none;border:1px solid transparent;padding:11px 16px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+    .btn-primary{background:var(--brand);color:#102322}
+    .btn-primary:hover{background:#3ab8ab}
+    .btn-primary:disabled{opacity:.65;cursor:not-allowed}
+    .btn-secondary{background:var(--surface2);color:var(--ink);border-color:#4a515c}
+    .btn-secondary:hover{background:#3a3f47}
+    .btn-sm{padding:8px 12px;font-size:13px}
+    .msg{font-size:13px;color:var(--muted);min-height:1.3em;margin:8px 0 0}
+    .msg.error{color:var(--danger)}
+    .msg.ok{color:var(--ok)}
+    .hint{font-size:13px;color:var(--muted);margin:0 0 14px}
+    .login-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+    .login-row .btn{min-width:150px}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .panel-head h2{margin:0;font-size:20px;color:#f3f5f7}
+    .panel-head .count{font-size:13px;color:var(--muted);margin-left:8px;font-weight:500}
+    .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .create-bar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-bottom:18px}
+    .create-bar .btn{height:42px}
+    .table-head{display:grid;grid-template-columns:minmax(140px,1fr) minmax(260px,340px) 130px;gap:12px;padding:0 12px 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+    .key-list{display:grid;gap:8px}
+    .key-row{display:grid;grid-template-columns:minmax(140px,1fr) minmax(260px,340px) 130px;gap:12px;align-items:center;background:#30343b;border:1px solid #444a54;border-radius:12px;padding:10px 12px}
+    .name-val{font-size:14px;color:#f0f2f5;font-weight:600;word-break:break-word}
+    .key-val{display:flex;align-items:center;gap:8px;min-width:0}
+    .key-val code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;font-size:13px;letter-spacing:.05em;background:#23262b;border:1px solid #444a54;border-radius:8px;padding:7px 10px;color:#e8eaee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+    .copy-square{appearance:none;flex:0 0 auto;width:36px;height:36px;border-radius:9px;border:1px solid #4a515c;background:var(--card);color:#dce2ea;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
+    .copy-square:hover{background:#3a3f47;border-color:#6b7482}
+    .copy-square.copied{color:#102322;background:var(--ok);border-color:var(--ok)}
+    .pill{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid transparent;white-space:nowrap}
+    .pill.ativada{background:#1f3a2f;color:#9ae6b8;border-color:#3f7a5a}
+    .pill.desativada{background:#3a321f;color:#f0c36a;border-color:#6a5a2a}
+    .empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed #596170;border-radius:12px}
+    .mobile-label{display:none}
+    .toast{position:fixed;right:16px;bottom:16px;z-index:30;background:#1f3a2f;border:1px solid #3f7a5a;color:#c8f7dc;padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+    @media (max-width:760px){
+      .table-head{display:none}
+      .key-row{grid-template-columns:1fr;gap:8px;padding:12px}
+      .mobile-label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:3px}
+      .create-bar{grid-template-columns:1fr}
+      .key-val code{font-size:12px;letter-spacing:.03em}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="eyebrow">Administração</div>
+        <h1>Painel de administração</h1>
+        <p class="sub">Crie e acompanhe as chaves de acesso do site.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-secondary btn-sm" href="/" target="_blank" rel="noopener noreferrer">Ver site</a>
+      </div>
+    </div>
+
+    <section id="loginView" class="card login-card">
+      <p class="hint">Entre com a senha de administrador para visualizar o painel e criar chaves de 20 caracteres.</p>
+      <form id="loginForm" autocomplete="off">
+        <label for="adminPass">Senha de administrador</label>
+        <input id="adminPass" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a senha aqui">
+        <div class="login-row">
+          <button class="btn btn-primary" id="loginBtn" type="submit">Entrar no painel</button>
+          <span id="loginMsg" class="msg" role="status"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="panelView" hidden>
+      <div class="card">
+        <div class="panel-head">
+          <h2>Chaves de acesso <span class="count" id="keyCount"></span></h2>
+          <div class="actions">
+            <button class="btn btn-secondary btn-sm" id="refreshBtn" type="button">Atualizar</button>
+            <button class="btn btn-secondary btn-sm" id="logoutBtn" type="button">Sair</button>
+          </div>
+        </div>
+
+        <form id="createForm" class="create-bar" autocomplete="off">
+          <div>
+            <label for="newName">Nome</label>
+            <input id="newName" type="text" maxlength="60" placeholder="Ex.: João Silva / Empresa X" required>
+          </div>
+          <button class="btn btn-primary" id="createBtn" type="submit">Criar chave</button>
+        </form>
+        <p id="panelMsg" class="msg" role="status" style="margin-bottom:12px"></p>
+
+        <div class="table-head">
+          <div>Nome</div>
+          <div>Chave</div>
+          <div>Status</div>
+        </div>
+        <div id="keyList" class="key-list"></div>
+        <p id="emptyMsg" class="empty" hidden>Nenhuma chave criada ainda.</p>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script>
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+
+    const FS_PROJECT = 'rastrear-empresas-sem-si-7cb23';
+    const FS_API_KEY = 'AIzaSyAhYOo-VePAC0BvBu_Q4Rnfp9PFaOc9JNY';
+    const FS_COLLECTION = 'access_keys';
+    const FS_DOCS = 'https://firestore.googleapis.com/v1/projects/' + FS_PROJECT + '/databases/(default)/documents';
+    const ADMIN_EMAIL = 'admtelinha@gmail.com';
+    const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+    const te = new TextEncoder();
+    const td = new TextDecoder();
+
+    const b64u = (bytes) => {
+      const b = new Uint8Array(bytes);
+      let bin = '';
+      for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const b64uToBytes = (s) => {
+      s = String(s).replace(/-/g, '+').replace(/_/g, '/');
+      const pad = s.length % 4 ? '='.repeat(4 - (s.length % 4)) : '';
+      const bin = atob(s + pad);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    };
+    const bytesToHex = (bytes) => {
+      const b = new Uint8Array(bytes);
+      let s = '';
+      for (let i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, '0');
+      return s;
+    };
+    async function sha256Bytes(text) {
+      return new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(text)));
+    }
+    function showMsg(el, text, type) {
+      el.textContent = text || '';
+      el.className = 'msg' + (type ? ' ' + type : '');
+    }
+    let toastTimer = null;
+    function toast(text) {
+      const el = $('toast');
+      el.textContent = text;
+      el.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+    }
+
+    let adminMk = null;
+    let idToken = null;
+    let keysCache = [];
+    let loadingKeys = false;
+    let pollTimer = null;
+
+    // ---- Login ----
+    async function decryptAdminMaster(password) {
+      const res = await fetch('/data/admin-config.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Configuração de administrador não encontrada.');
+      const cfg = await res.json();
+      const baseKey = await crypto.subtle.importKey('raw', te.encode(password), 'PBKDF2', false, ['deriveKey']);
+      const kek = await crypto.subtle.deriveKey({
+        name: 'PBKDF2',
+        salt: b64uToBytes(cfg.kdf.salt),
+        iterations: cfg.kdf.iterations,
+        hash: cfg.kdf.hash || 'SHA-256'
+      }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      let mkBuf;
+      try {
+        mkBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64uToBytes(cfg.iv) }, kek, b64uToBytes(cfg.ct));
+      } catch (e) {
+        throw new Error('Senha de administrador inválida.');
+      }
+      const mk = new Uint8Array(mkBuf);
+      if (mk.length !== 32) throw new Error('Configuração de administrador inválida.');
+      return mk;
+    }
+    async function signInAdmin(password) {
+      const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + FS_API_KEY, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: ADMIN_EMAIL, password, returnSecureToken: true })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.idToken) throw new Error('Senha de administrador inválida.');
+      return data.idToken;
+    }
+
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pass = $('adminPass').value.trim();
+      if (!pass) {
+        showMsg($('loginMsg'), 'Informe a senha de administrador.', 'error');
+        return;
+      }
+      const btn = $('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+      showMsg($('loginMsg'), 'Verificando senha...');
+      try {
+        const mk = await decryptAdminMaster(pass);
+        const token = await signInAdmin(pass);
+        adminMk = mk;
+        idToken = token;
+        $('adminPass').value = '';
+        showMsg($('loginMsg'), '');
+        $('loginView').hidden = true;
+        $('panelView').hidden = false;
+        await refreshKeys(false);
+        startPolling();
+      } catch (err) {
+        showMsg($('loginMsg'), err && err.message ? err.message : 'Não foi possível entrar.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no painel';
+      }
+    });
+
+    function logout(message) {
+      adminMk = null;
+      idToken = null;
+      keysCache = [];
+      stopPolling();
+      $('keyList').innerHTML = '';
+      $('panelView').hidden = true;
+      $('loginView').hidden = false;
+      $('adminPass').value = '';
+      showMsg($('loginMsg'), message || '', message ? 'error' : '');
+    }
+    $('logoutBtn').addEventListener('click', () => logout(''));
+
+    // ---- Firestore ----
+    async function fetchKeys() {
+      const docs = [];
+      let pageToken = null;
+      do {
+        const url = FS_DOCS + '/' + FS_COLLECTION + '?pageSize=300&key=' + FS_API_KEY +
+          (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+        const res = await fetch(url, { headers: { Authorization: 'Bearer ' + idToken } });
+        if (res.status === 401 || res.status === 403) throw new Error('Sessão expirada. Entre novamente.');
+        if (!res.ok) throw new Error('Falha ao carregar chaves (' + res.status + ').');
+        const j = await res.json();
+        (j.documents || []).forEach((d) => docs.push(d));
+        pageToken = j.nextPageToken || null;
+      } while (pageToken);
+      return docs.map((d) => {
+        const f = d.fields || {};
+        return {
+          id: d.name.split('/').pop(),
+          name: f.name && f.name.stringValue || 'Sem nome',
+          key: f.key && f.key.stringValue || '',
+          enabled: !(f.enabled && f.enabled.booleanValue === false),
+          loggedIn: !!(f.loggedIn && f.loggedIn.booleanValue === true),
+          createdAt: f.createdAt ? Number(f.createdAt.integerValue || 0) : 0,
+          activatedAt: f.activatedAt ? Number(f.activatedAt.integerValue || 0) : 0,
+          lastLoginAt: f.lastLoginAt ? Number(f.lastLoginAt.integerValue || 0) : 0
+        };
+      }).sort((a, b) => b.createdAt - a.createdAt);
+    }
+
+    function copyText(text, button) {
+      const markCopied = (ok) => {
+        if (!ok) {
+          toast('Não foi possível copiar. Selecione a chave manualmente.');
+          return;
+        }
+        button.classList.add('copied');
+        button.innerHTML = checkIcon();
+        toast('Chave copiada.');
+        setTimeout(() => {
+          button.classList.remove('copied');
+          button.innerHTML = copyIcon();
+        }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => markCopied(true)).catch(() => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            markCopied(ok);
+          } catch (e) { markCopied(false); }
+        });
+      } else {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          markCopied(ok);
+        } catch (e) { markCopied(false); }
+      }
+    }
+    function copyIcon() {
+      return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    }
+    function checkIcon() {
+      return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+
+    function renderKeys() {
+      const list = $('keyList');
+      const empty = $('emptyMsg');
+      $('keyCount').textContent = keysCache.length ? '(' + keysCache.length + ')' : '';
+      if (!keysCache.length) {
+        list.innerHTML = '';
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      list.innerHTML = '';
+      keysCache.forEach((k) => {
+        const row = document.createElement('div');
+        row.className = 'key-row';
+
+        const nameField = document.createElement('div');
+        nameField.className = 'row-field';
+        const nameLbl = document.createElement('span');
+        nameLbl.className = 'mobile-label';
+        nameLbl.textContent = 'Nome';
+        const nameVal = document.createElement('div');
+        nameVal.className = 'name-val';
+        nameVal.textContent = k.name;
+        nameField.appendChild(nameLbl);
+        nameField.appendChild(nameVal);
+
+        const keyField = document.createElement('div');
+        keyField.className = 'row-field';
+        const keyLbl = document.createElement('span');
+        keyLbl.className = 'mobile-label';
+        keyLbl.textContent = 'Chave';
+        const keyVal = document.createElement('div');
+        keyVal.className = 'key-val';
+        const code = document.createElement('code');
+        code.textContent = k.key;
+        code.title = k.key;
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'copy-square';
+        copyBtn.title = 'Copiar chave';
+        copyBtn.setAttribute('aria-label', 'Copiar chave de ' + k.name);
+        copyBtn.innerHTML = copyIcon();
+        copyBtn.addEventListener('click', () => copyText(k.key, copyBtn));
+        keyVal.appendChild(code);
+        keyVal.appendChild(copyBtn);
+        keyField.appendChild(keyLbl);
+        keyField.appendChild(keyVal);
+
+        const statusField = document.createElement('div');
+        statusField.className = 'row-field';
+        const statusLbl = document.createElement('span');
+        statusLbl.className = 'mobile-label';
+        statusLbl.textContent = 'Status';
+        const pill = document.createElement('span');
+        pill.className = 'pill ' + (k.loggedIn ? 'ativada' : 'desativada');
+        pill.textContent = k.loggedIn ? 'Ativada' : 'Desativada';
+        if (k.loggedIn && k.lastLoginAt) {
+          pill.title = 'Último login: ' + new Date(k.lastLoginAt).toLocaleString('pt-BR');
+        } else {
+          pill.title = 'Ainda não utilizada';
+        }
+        statusField.appendChild(statusLbl);
+        statusField.appendChild(pill);
+
+        row.appendChild(nameField);
+        row.appendChild(keyField);
+        row.appendChild(statusField);
+        list.appendChild(row);
+      });
+    }
+
+    async function refreshKeys(silent) {
+      if (!idToken || loadingKeys) return;
+      loadingKeys = true;
+      try {
+        keysCache = await fetchKeys();
+        renderKeys();
+        if (!silent) showMsg($('panelMsg'), '');
+      } catch (err) {
+        if (silent) {
+          if (/Sessão expirada/.test(err.message || '')) logout('Sessão expirada. Entre novamente.');
+        } else {
+          showMsg($('panelMsg'), err && err.message ? err.message : 'Falha ao carregar chaves.', 'error');
+        }
+      } finally {
+        loadingKeys = false;
+      }
+    }
+    $('refreshBtn').addEventListener('click', () => refreshKeys(false));
+
+    function startPolling() {
+      stopPolling();
+      pollTimer = setInterval(() => {
+        if (!document.hidden) refreshKeys(true);
+      }, 4000);
+    }
+    function stopPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && idToken) refreshKeys(true);
+    });
+
+    // ---- Criar chave ----
+    function generateKey() {
+      const bytes = crypto.getRandomValues(new Uint8Array(20));
+      let out = '';
+      for (let i = 0; i < 20; i++) out += KEY_ALPHABET[bytes[i] & 31];
+      return out;
+    }
+
+    async function createKey(name) {
+      const key = generateKey();
+      const hashBytes = await sha256Bytes(key);
+      const hash = bytesToHex(hashBytes);
+      const aesKey = await crypto.subtle.importKey('raw', hashBytes, { name: 'AES-GCM' }, false, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, adminMk));
+      const fields = {
+        name: { stringValue: name },
+        key: { stringValue: key },
+        wrapped: { stringValue: b64u(ct) },
+        iv: { stringValue: b64u(iv) },
+        enabled: { booleanValue: true },
+        loggedIn: { booleanValue: false },
+        createdAt: { integerValue: String(Date.now()) }
+      };
+      const res = await fetch(FS_DOCS + '/' + FS_COLLECTION + '?documentId=' + hash + '&key=' + FS_API_KEY, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + idToken, 'content-type': 'application/json' },
+        body: JSON.stringify({ fields })
+      });
+      if (res.status === 401 || res.status === 403) throw new Error('Sessão expirada. Entre novamente.');
+      if (!res.ok) throw new Error('Falha ao criar chave (' + res.status + ').');
+      return key;
+    }
+
+    $('createForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!adminMk || !idToken) return;
+      const name = $('newName').value.trim();
+      if (!name) {
+        showMsg($('panelMsg'), 'Informe um nome para a chave.', 'error');
+        return;
+      }
+      const btn = $('createBtn');
+      btn.disabled = true;
+      btn.textContent = 'Criando...';
+      showMsg($('panelMsg'), '');
+      try {
+        const key = await createKey(name);
+        $('newName').value = '';
+        await refreshKeys(true);
+        showMsg($('panelMsg'), 'Chave criada para "' + name + '": ' + key, 'ok');
+        toast('Chave criada.');
+      } catch (err) {
+        showMsg($('panelMsg'), err && err.message ? err.message : 'Falha ao criar chave.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Criar chave';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: access_keys
+// Document ID: keyId = SHA-256 hex (64 lowercase hex chars) of the 20-char access key
+// Fields:
+//   - name: string (required, 1..60 chars, immutable after creation)
+//   - key: string (required, exactly 20 chars, immutable; A-HJ-NP-Z2-9 alphabet)
+//   - wrapped: string (required, 1..200 chars, immutable; master key encrypted with SHA-256(key))
+//   - iv: string (required, 1..40 chars, immutable; AES-GCM IV)
+//   - enabled: bool (required, immutable via public update; admin can change)
+//   - loggedIn: bool (required; false on create; public update may only change false -> true)
+//   - createdAt: int (required, epoch ms, immutable after creation)
+//   - activatedAt: int (optional, epoch ms; only set on first login)
+//   - lastLoginAt: int (optional, epoch ms; updated on each login)
+//
+// Access patterns:
+//   - Public visitor (no auth): get a single doc by keyId (SHA-256 of the key they hold);
+//     update only loggedIn/activatedAt/lastLoginAt after a successful key unlock.
+//     List, create, delete and any other field change are denied publicly.
+//   - Admin (Firebase Auth uid below): list/read/create/update/delete access_keys.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helpers
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.uid == 'CX7zFF1mq8TOU5q6ElKffbJgQhf1';
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(data, field, minLen, maxLen) {
+      return field in data &&
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    function isIntInRange(value) {
+      return value is int && value > 1700000000000 && value < 4102444800000;
+    }
+
+    function areImmutableFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+        ['name', 'key', 'wrapped', 'iv', 'createdAt']
+      );
+    }
+
+    function isValidAccessKeyCreate(data) {
+      return hasRequiredFields(data, ['name', 'key', 'wrapped', 'iv', 'enabled', 'loggedIn', 'createdAt']) &&
+        hasOnlyAllowedFields(data, ['name', 'key', 'wrapped', 'iv', 'enabled', 'loggedIn', 'createdAt', 'activatedAt', 'lastLoginAt']) &&
+        validStringLength(data, 'name', 1, 60) &&
+        data.key is string && data.key.size() == 20 && data.key.matches('^[A-HJ-NP-Z2-9]{20}$') &&
+        validStringLength(data, 'wrapped', 16, 200) &&
+        validStringLength(data, 'iv', 8, 40) &&
+        data.enabled is bool &&
+        data.loggedIn == false &&
+        isIntInRange(data.createdAt) &&
+        (!('activatedAt' in data) || isIntInRange(data.activatedAt)) &&
+        (!('lastLoginAt' in data) || isIntInRange(data.lastLoginAt));
+    }
+
+    function isValidAccessKeyUpdate(data) {
+      return hasRequiredFields(data, ['name', 'key', 'wrapped', 'iv', 'enabled', 'loggedIn', 'createdAt']) &&
+        hasOnlyAllowedFields(data, ['name', 'key', 'wrapped', 'iv', 'enabled', 'loggedIn', 'createdAt', 'activatedAt', 'lastLoginAt']) &&
+        validStringLength(data, 'name', 1, 60) &&
+        data.key is string && data.key.size() == 20 && data.key.matches('^[A-HJ-NP-Z2-9]{20}$') &&
+        validStringLength(data, 'wrapped', 16, 200) &&
+        validStringLength(data, 'iv', 8, 40) &&
+        data.enabled is bool &&
+        data.loggedIn is bool &&
+        isIntInRange(data.createdAt) &&
+        (!('activatedAt' in data) || isIntInRange(data.activatedAt)) &&
+        (!('lastLoginAt' in data) || isIntInRange(data.lastLoginAt));
+    }
+
+    // Public visitor login-status update: only status fields, only false -> true.
+    function isValidPublicLoginUpdate(keyId) {
+      let diff = request.resource.data.diff(resource.data).affectedKeys();
+      return keyId.matches('^[a-f0-9]{64}$') &&
+        resource.data.enabled == true &&
+        diff.hasOnly(['loggedIn', 'activatedAt', 'lastLoginAt']) &&
+        request.resource.data.loggedIn == true &&
+        resource.data.loggedIn in [true, false] &&
+        (!diff.hasAny(['activatedAt']) || resource.data.loggedIn == false) &&
+        (('lastLoginAt' in request.resource.data) ? isIntInRange(request.resource.data.lastLoginAt) : true);
+    }
+
+    match /access_keys/{keyId} {
+      // Public gate: visitor knows the key and computes keyId = SHA-256(key).
+      // Only single-document get is public; listing the collection is restricted to admin.
+      allow get: if true;
+
+      // Admin can list all keys in the panel.
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        keyId.matches('^[a-f0-9]{64}$') &&
+        isValidAccessKeyCreate(request.resource.data);
+
+      allow update: if (isAdmin() &&
+          keyId.matches('^[a-f0-9]{64}$') &&
+          isValidAccessKeyUpdate(request.resource.data) &&
+          areImmutableFieldsUnchanged()) ||
+        isValidPublicLoginUpdate(keyId);
+
+      allow delete: if isAdmin();
+    }
+
+    // Deny everything else by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
