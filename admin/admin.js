@@ -638,7 +638,7 @@
     // ---- Criar chave ----
     function generateKey() {
       const bytes = crypto.getRandomValues(new Uint8Array(20));
-      let out = '';
+      let out = 'BR-';
       for (let i = 0; i < 20; i++) out += KEY_ALPHABET[bytes[i] & 31];
       return out;
     }

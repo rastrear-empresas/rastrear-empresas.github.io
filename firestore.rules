@@ -5,7 +5,7 @@ rules_version = '2';
 // ===============================================================
 //
 // Collection: access_keys (minimal data needed by public gate)
-// Document ID: keyId = SHA-256 hex (64 lowercase hex chars) of the 20-char access key
+// Document ID: keyId = SHA-256 hex (64 lowercase hex chars) of the access key (BR- + 20 chars; legacy 20-char keys are also accepted)
 // Fields:
 //   - wrapped: string (required, 16..200 chars, immutable; master key encrypted with SHA-256(key))
 //   - iv: string (required, 8..40 chars, immutable; AES-GCM IV)
@@ -19,7 +19,7 @@ rules_version = '2';
 // Document ID: same keyId
 // Fields:
 //   - name: string (required, 1..60 chars)
-//   - keyEnc: string (required, 16..200 chars; 20-char key encrypted with master key, AES-GCM)
+//   - keyEnc: string (required, 16..200 chars; full access key encrypted with master key, AES-GCM)
 //   - keyIv: string (required, 8..40 chars; AES-GCM IV)
 //   - createdAt: int (required, epoch ms)
 //
