@@ -53,10 +53,10 @@
     <div class="gate-card">
       <div class="eyebrow">Acesso restrito</div>
       <h1>Rastrear empresas sem site</h1>
-      <p class="gate-lead">Este site é protegido. Informe sua chave de acesso (formato BR- + 20 caracteres) para continuar.</p>
+      <p class="gate-lead">Este site é protegido. Informe sua chave de acesso para continuar.</p>
       <form id="gateForm" autocomplete="off">
         <label for="gateKey">Chave de acesso</label>
-        <input id="gateKey" type="text" maxlength="23" placeholder="BR-XXXXXXXXXXXXXXXXXXXX" spellcheck="false" autocomplete="off" autocapitalize="characters" inputmode="text">
+        <input id="gateKey" type="text" spellcheck="false" autocomplete="off" autocapitalize="characters" inputmode="text">
         <div class="gate-row">
           <label class="check"><input type="checkbox" id="gateRemember" checked> Manter conectado neste navegador</label>
           <button class="btn btn-primary" id="gateBtn" type="submit">Entrar</button>
@@ -283,7 +283,7 @@
     async function unlockWithKey(rawKey, opts) {
       opts = opts || {};
       const key = normalizeKey(rawKey);
-      if (!KEY_RE.test(key) && !LEGACY_KEY_RE.test(key)) throw new Error('A chave deve começar com BR- e ter 20 caracteres válidos.');
+      if (!KEY_RE.test(key) && !LEGACY_KEY_RE.test(key)) throw new Error('Chave inválida.');
       const hash = bytesToHex(await sha256Bytes(key));
       const doc = await fetchKeyDoc(hash);
       if (!doc.enabled) throw new Error('Esta chave está desativada.');
