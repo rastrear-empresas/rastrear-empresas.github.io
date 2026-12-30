@@ -13,7 +13,7 @@
       color-scheme: dark;
       /* Tema escuro suave (grafite, n?o preto puro) */
       --bg:#1f2125; --bg2:#282b30; --ink:#e8eaee; --muted:#b2bac5; --line:#3a3f47;
-      --brand:#2aa79a; --brand2:#5fd3c7; --brandSoft:#243735; --warn:#f0c36a; --warnBg:#3a321f; --warnLine:#6a5a2a;
+      --brand:#2aa79a; --brand2:#5fd3c7; --brandSoft:#243735;
       --card:#2a2d33; --shadow:0 8px 28px rgba(0,0,0,.28); --radius:16px;
       --danger:#f87171; --ok:#6ee7a8;
       --surface:#2a2d33; --surface2:#30343b; --input:#23262b; --focus:#5fd3c7;
@@ -37,8 +37,6 @@
     .tab small{font-weight:600;opacity:.9}
     .panel{display:none}
     .panel.active{display:block}
-    .notice{background:var(--warnBg);border:1px solid var(--warnLine);color:#f3ddb0;padding:12px 14px;border-radius:12px;font-size:13px;margin-bottom:14px}
-    .notice strong{color:var(--warn)}
     .controls{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
     .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;align-items:end}
     .field{grid-column:span 3;min-width:0}
@@ -127,9 +125,6 @@
 
     <!-- PAINEL: BUSCA AO VIVO -->
     <section class="panel active" id="panel-live" role="tabpanel" aria-labelledby="tab-live">
-      <div class="notice">
-        <strong>Fonte (ao vivo):</strong> OpenStreetMap via Overpass API — base aberta e gratuita, sem chave. <strong>“Sem site”</strong> aqui significa que o registro no OSM <strong>não possui</strong> as tags <code>website</code> ou <code>contact:website</code>. Podem existir empresas faltando, dados desatualizados ou empresas que tenham site mas não cadastrado no OSM. Nada é inventado.
-      </div>
       <div class="controls">
         <div class="grid">
           <div class="field wide">
@@ -188,9 +183,6 @@
 
     <!-- PAINEL: CATÁLOGO VERIFICADO -->
     <section class="panel" id="panel-catalog" role="tabpanel" aria-labelledby="tab-catalog">
-      <div class="notice">
-        <strong>Fonte (catálogo):</strong> conferido manualmente em <strong>Google Maps</strong>, com fallback em <strong>Bing Maps</strong> e busca do Google quando necessário, e registros do <strong>OpenStreetMap</strong> (verificações/rechecagens em <strong>28–30/12/2026</strong>). Critério: ausência de site próprio na fonte consultada no momento da conferência (Google Maps: ficha sem botão "Site"; OSM: sem tag <code>website</code>/<code>contact:website</code>). Em alguns casos há apenas redes sociais/WhatsApp/plataformas de agendamento, sem domínio próprio — indicado nos detalhes. Campos não confirmados aparecem como <strong>"Não informado"</strong>. Isso não garante que a empresa não tenha site fora das fontes consultadas.
-      </div>
       <div class="controls">
         <div class="grid">
           <div class="field">
