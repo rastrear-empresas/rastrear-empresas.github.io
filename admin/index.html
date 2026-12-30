@@ -51,18 +51,30 @@
     .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
     .create-bar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-bottom:18px}
     .create-bar .btn{height:42px}
-    .table-head{display:grid;grid-template-columns:minmax(140px,1fr) minmax(260px,340px) 130px;gap:12px;padding:0 12px 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+    .table-head{display:grid;grid-template-columns:minmax(120px,1fr) minmax(220px,300px) 110px 176px;gap:12px;padding:0 12px 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
     .key-list{display:grid;gap:8px}
-    .key-row{display:grid;grid-template-columns:minmax(140px,1fr) minmax(260px,340px) 130px;gap:12px;align-items:center;background:#30343b;border:1px solid #444a54;border-radius:12px;padding:10px 12px}
+    .key-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(220px,300px) 110px 176px;gap:12px;align-items:center;background:#30343b;border:1px solid #444a54;border-radius:12px;padding:10px 12px}
     .name-val{font-size:14px;color:#f0f2f5;font-weight:600;word-break:break-word}
     .key-val{display:flex;align-items:center;gap:8px;min-width:0}
     .key-val code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;font-size:13px;letter-spacing:.05em;background:#23262b;border:1px solid #444a54;border-radius:8px;padding:7px 10px;color:#e8eaee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
     .copy-square{appearance:none;flex:0 0 auto;width:36px;height:36px;border-radius:9px;border:1px solid #4a515c;background:var(--card);color:#dce2ea;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
     .copy-square:hover{background:#3a3f47;border-color:#6b7482}
     .copy-square.copied{color:#102322;background:var(--ok);border-color:var(--ok)}
+    .row-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .act-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 9px;border-radius:9px;border:1px solid #4a515c;background:var(--card);color:#dce2ea;font-size:12px;font-weight:700;line-height:1;cursor:pointer;transition:.15s;white-space:nowrap}
+    .act-btn svg{width:14px;height:14px;flex:0 0 auto}
+    .act-btn:hover{background:#3a3f47;border-color:#6b7482}
+    .act-btn:disabled{opacity:.55;cursor:not-allowed}
+    .act-btn.pause{color:#f0c36a;border-color:#6a5a2a;background:#332e21}
+    .act-btn.pause:hover{background:#423a26;border-color:#8a7435}
+    .act-btn.resume{color:#9ae6b8;border-color:#3f7a5a;background:#22352b}
+    .act-btn.resume:hover{background:#2b4537;border-color:#4f9670}
+    .act-btn.danger{color:#fca5a5;border-color:#6b3a3a;background:#33282a}
+    .act-btn.danger:hover{background:#452b2d;border-color:#8a4b4b}
     .pill{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid transparent;white-space:nowrap}
     .pill.ativada{background:#1f3a2f;color:#9ae6b8;border-color:#3f7a5a}
     .pill.desativada{background:#3a321f;color:#f0c36a;border-color:#6a5a2a}
+    .pill.pausada{background:#3a2a2c;color:#fca5a5;border-color:#6b3a3a}
     .empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed #596170;border-radius:12px}
     .mobile-label{display:none}
     .toast{position:fixed;right:16px;bottom:16px;z-index:30;background:#1f3a2f;border:1px solid #3f7a5a;color:#c8f7dc;padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -72,6 +84,7 @@
       .mobile-label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:3px}
       .create-bar{grid-template-columns:1fr}
       .key-val code{font-size:12px;letter-spacing:.03em}
+      .row-actions .act-btn{flex:1}
     }
   </style>
 </head>
@@ -123,6 +136,7 @@
           <div>Nome</div>
           <div>Chave</div>
           <div>Status</div>
+          <div>Ações</div>
         </div>
         <div id="keyList" class="key-list"></div>
         <p id="emptyMsg" class="empty" hidden>Nenhuma chave criada ainda.</p>
@@ -187,6 +201,7 @@
     let idToken = null;
     let keysCache = [];
     let loadingKeys = false;
+    let actionInFlight = false;
     let pollTimer = null;
 
     // ---- Login ----
@@ -256,6 +271,7 @@
       adminMk = null;
       idToken = null;
       keysCache = [];
+      actionInFlight = false;
       stopPolling();
       $('keyList').innerHTML = '';
       $('panelView').hidden = true;
@@ -342,6 +358,67 @@
     function checkIcon() {
       return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
+    function pauseIcon() {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
+    }
+    function playIcon() {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>';
+    }
+    function trashIcon() {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0 1 12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+
+    function handleActionError(err, btn, fallback) {
+      const msg = err && err.message ? err.message : fallback;
+      if (/Sessão expirada/.test(msg)) { logout(msg); return; }
+      showMsg($('panelMsg'), msg, 'error');
+      if (btn && btn.isConnected) btn.disabled = false;
+    }
+
+    async function setKeyEnabled(k, enabled, btn) {
+      if (actionInFlight) return;
+      actionInFlight = true;
+      btn.disabled = true;
+      try {
+        const res = await fetch(FS_DOCS + '/' + FS_COLLECTION + '/' + k.id + '?key=' + FS_API_KEY + '&updateMask.fieldPaths=enabled', {
+          method: 'PATCH',
+          headers: { Authorization: 'Bearer ' + idToken, 'content-type': 'application/json' },
+          body: JSON.stringify({ fields: { enabled: { booleanValue: enabled } } })
+        });
+        if (res.status === 401 || res.status === 403) throw new Error('Sessão expirada. Entre novamente.');
+        if (!res.ok) throw new Error('Falha ao ' + (enabled ? 'retomar' : 'pausar') + ' chave (' + res.status + ').');
+        showMsg($('panelMsg'), '');
+        await refreshKeys(true);
+        toast(enabled ? 'Chave retomada.' : 'Chave pausada.');
+      } catch (err) {
+        handleActionError(err, btn, 'Falha ao atualizar chave.');
+      } finally {
+        actionInFlight = false;
+      }
+    }
+
+    async function deleteKey(k, btn) {
+      if (actionInFlight) return;
+      const ok = window.confirm('Excluir a chave de "' + k.name + '"? A pessoa perderá o acesso imediatamente e essa ação não pode ser desfeita.');
+      if (!ok) return;
+      actionInFlight = true;
+      btn.disabled = true;
+      try {
+        const res = await fetch(FS_DOCS + '/' + FS_COLLECTION + '/' + k.id + '?key=' + FS_API_KEY, {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + idToken }
+        });
+        if (res.status === 401 || res.status === 403) throw new Error('Sessão expirada. Entre novamente.');
+        if (!res.ok) throw new Error('Falha ao excluir chave (' + res.status + ').');
+        showMsg($('panelMsg'), '');
+        await refreshKeys(true);
+        toast('Chave excluída.');
+      } catch (err) {
+        handleActionError(err, btn, 'Falha ao excluir chave.');
+      } finally {
+        actionInFlight = false;
+      }
+    }
 
     function renderKeys() {
       const list = $('keyList');
@@ -397,9 +474,13 @@
         statusLbl.className = 'mobile-label';
         statusLbl.textContent = 'Status';
         const pill = document.createElement('span');
-        pill.className = 'pill ' + (k.loggedIn ? 'ativada' : 'desativada');
-        pill.textContent = k.loggedIn ? 'Ativada' : 'Desativada';
-        if (k.loggedIn && k.lastLoginAt) {
+        const statusClass = !k.enabled ? 'pausada' : (k.loggedIn ? 'ativada' : 'desativada');
+        const statusText = !k.enabled ? 'Pausada' : (k.loggedIn ? 'Ativada' : 'Desativada');
+        pill.className = 'pill ' + statusClass;
+        pill.textContent = statusText;
+        if (!k.enabled) {
+          pill.title = 'Chave pausada pelo administrador — acesso bloqueado';
+        } else if (k.loggedIn && k.lastLoginAt) {
           pill.title = 'Último login: ' + new Date(k.lastLoginAt).toLocaleString('pt-BR');
         } else {
           pill.title = 'Ainda não utilizada';
@@ -407,9 +488,39 @@
         statusField.appendChild(statusLbl);
         statusField.appendChild(pill);
 
+        const actionsField = document.createElement('div');
+        actionsField.className = 'row-field';
+        const actionsLbl = document.createElement('span');
+        actionsLbl.className = 'mobile-label';
+        actionsLbl.textContent = 'Ações';
+        const actionsRow = document.createElement('div');
+        actionsRow.className = 'row-actions';
+
+        const pauseBtn = document.createElement('button');
+        pauseBtn.type = 'button';
+        pauseBtn.className = 'act-btn ' + (k.enabled ? 'pause' : 'resume');
+        pauseBtn.title = k.enabled ? 'Pausar chave (bloquear acesso)' : 'Retomar chave (liberar acesso)';
+        pauseBtn.setAttribute('aria-label', (k.enabled ? 'Pausar' : 'Retomar') + ' chave de ' + k.name);
+        pauseBtn.innerHTML = (k.enabled ? pauseIcon() : playIcon()) + '<span>' + (k.enabled ? 'Pausar' : 'Retomar') + '</span>';
+        pauseBtn.addEventListener('click', () => setKeyEnabled(k, !k.enabled, pauseBtn));
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'act-btn danger';
+        deleteBtn.title = 'Excluir chave';
+        deleteBtn.setAttribute('aria-label', 'Excluir chave de ' + k.name);
+        deleteBtn.innerHTML = trashIcon() + '<span>Excluir</span>';
+        deleteBtn.addEventListener('click', () => deleteKey(k, deleteBtn));
+
+        actionsRow.appendChild(pauseBtn);
+        actionsRow.appendChild(deleteBtn);
+        actionsField.appendChild(actionsLbl);
+        actionsField.appendChild(actionsRow);
+
         row.appendChild(nameField);
         row.appendChild(keyField);
         row.appendChild(statusField);
+        row.appendChild(actionsField);
         list.appendChild(row);
       });
     }
@@ -436,7 +547,7 @@
     function startPolling() {
       stopPolling();
       pollTimer = setInterval(() => {
-        if (!document.hidden) refreshKeys(true);
+        if (!document.hidden && !actionInFlight) refreshKeys(true);
       }, 4000);
     }
     function stopPolling() {
@@ -444,7 +555,7 @@
       pollTimer = null;
     }
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && idToken) refreshKeys(true);
+      if (!document.hidden && idToken && !actionInFlight) refreshKeys(true);
     });
 
     // ---- Criar chave ----
