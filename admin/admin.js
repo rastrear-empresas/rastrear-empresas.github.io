@@ -7,6 +7,18 @@
     } catch (e) {
       document.documentElement.hidden = true;
     }
+    function blockDevtoolsShortcuts(e) {
+      const key = String(e.key || '').toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+      if (key === 'f12' ||
+          (mod && !e.altKey && !e.shiftKey && key === 'u') ||
+          (mod && e.shiftKey && (key === 'i' || key === 'j' || key === 'c')) ||
+          (e.metaKey && e.altKey && (key === 'i' || key === 'j' || key === 'c'))) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+    document.addEventListener('keydown', blockDevtoolsShortcuts, true);
     const $ = (id) => document.getElementById(id);
 
     const FS_PROJECT = 'rastrear-empresas-sem-si-7cb23';
