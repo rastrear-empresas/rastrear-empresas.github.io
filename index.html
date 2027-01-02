@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#24262b">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://overpass-api.de; frame-src 'self' blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; manifest-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://*.trycloudflare.com; frame-src 'self' blob: data: https://*.trycloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; manifest-src 'none'">
   <title>Rastrear Empresas sem Site</title>
   <meta name="description" content="Acesso restrito por chave.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='14' width='64' height='64' fill='%230f766e'/%3E%3Cpath d='M20 42l8-10 6 7 10-14' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='44' cy='25' r='3' fill='%23a7f3d0'/%3E%3C/svg%3E">
@@ -213,7 +213,21 @@
       } catch (e) { /* status update is best-effort */ }
     }
 
-    function showApp(html) {
+    async function getMazyosUrl() {
+      try {
+        const res = await fetch('mazyos.json', { cache: 'no-store' });
+        if (!res.ok) return '';
+        const j = await res.json();
+        const u = String((j && j.url) || '').trim();
+        return /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u) ? u : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function showApp(html, mazyosUrl) {
+      const url = mazyosUrl || '';
+      if (html.indexOf('__MAZYOS_URL__') !== -1) html = html.split('__MAZYOS_URL__').join(url);
       const host = $('appHost');
       host.innerHTML = '';
       const iframe = document.createElement('iframe');
@@ -289,6 +303,7 @@
       if (!doc.enabled) throw new Error('Esta chave está desativada.');
       const mk = await unwrapMasterKey(key, doc);
       const html = await decryptApp(mk);
+      const mazyosUrl = await getMazyosUrl();
       if (opts.persist !== false) {
         try {
           localStorage.removeItem(LS_KEY);
@@ -297,7 +312,7 @@
           else sessionStorage.setItem(SS_KEY, key);
         } catch (e) {}
       }
-      showApp(html);
+      showApp(html, mazyosUrl);
       startAccessWatch(hash);
       markLogin(hash, doc.loggedIn);
     }

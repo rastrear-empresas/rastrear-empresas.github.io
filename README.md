@@ -1,114 +1,49 @@
 ﻿# Rastrear Empresas sem Site (GitHub Pages)
 
-Site estático 100% gratuito para encontrar empresas que podem precisar de presença digital.
+Site estático protegido por chave para encontrar empresas que podem precisar de presença digital.
 
-URL desejada (GitHub Pages): **https://rastrear-empresas.github.io/**
+URL: **https://rastrear-empresas.github.io/**
 
 ## O que o site faz (2 modos)
 
-### 1) Busca ao vivo (grátis) — OpenStreetMap/Overpass
-- Usa a geolocalização do navegador (com permissão do usuário) para buscar estabelecimentos em um raio de **10 / 25 / 50 / 100 km** (padrão 25 km).
-- Consulta a **Overpass API** (OpenStreetMap), sem chave e sem cartão.
-- Mostra estabelecimentos com `name` que **NÃO possuem** as tags `website` nem `contact:website` no OSM.
-- Permite filtrar por categorias lógicas (oficina, saúde/dentista, veterinária, salão/beleza, advocacia/contabilidade/imobiliária, academia, escola/curso, assistência técnica, hotel etc.).
-- Por padrão, categorias de baixa prioridade para site ficam desmarcadas: **padaria, mercearia/mercado, açougue** (o usuário pode marcar).
-- Ao clicar no card, abre modal com detalhes: categoria, distância, endereço, telefone, horário, "como funciona" (descrição factual baseada nas tags), coordenadas, link OSM e link Google Maps por coordenadas.
-- Campos ausentes aparecem como **"Não informado"**. Nada é inventado.
+### 1) Busca ao vivo — MazyOS (Google Maps)
+- Aba com a ferramenta **MazyOS Scraper** embutida (iframe): busca empresas no **Google Maps** por nicho e bairro/cidade (ex.: `dentista em Batel, Curitiba`), com mapa, painel de leads e planilha pronta para Excel.
+- O MazyOS é um projeto de código aberto (licença MIT), fork do `gosom/google-maps-scraper`: https://github.com/vagnermazzeo/mazyos-scraper
+- Neste site, o MazyOS roda **no computador do responsável** (Windows) e é exposto por um túnel HTTPS gratuito do Cloudflare (`*.trycloudflare.com`). O endereço público atual fica em `mazyos.json`.
+- Por depender desse computador ligado, a aba pode ficar indisponível em alguns momentos (o site avisa e oferece "Tentar novamente").
+- A coleta automática do Google Maps pode ser bloqueada pelo Google (captcha) e contraria os termos de uso do Google; use com moderação.
+- O mapa e a busca de bairro da ferramenta usam OpenStreetMap/Nominatim (tiles e geocodificação públicos).
 
 ### 2) Catálogo verificado (manual)
-- Lista **18 empresas reais** conferidas manualmente no **Google Maps em 20/12/2026**.
-- Critério: ficha **sem botão "Site"** no Google Maps no momento da conferência.
-- Filtro por cidade/categoria e busca por nome.
-- Modal com detalhes (campos não coletados = "Não informado").
-- Links das fichas do Google Maps incluídos.
+- Catálogo de **100.001 empresas** verificadas/rechecadas entre 28/12/2026 e 31/12/2026 (Google Maps, Bing Maps e busca web por empresa), em 5.569 municípios de 26 estados e DF.
+- Critério: sem site próprio na fonte consultada no momento da verificação.
+- Filtros por cidade, categoria, porte e busca por nome; modal com detalhes, endereço, telefone, horário e link da fonte.
+- Campos não coletados/confirmados aparecem como **"Não informado"**.
 
 ## Limitações (importante)
-- **Não é prova absoluta** de que a empresa não tenha site: indica ausência de site conforme a fonte consultada (OSM ou Google Maps na data da verificação).
-- OSM é colaborativo: pode faltar empresa, ter dados desatualizados ou incompletos.
-- A Overpass API é pública/compartilhada: pode ficar lenta ou dar timeout; reduza raio/categorias/limite se acontecer.
-- O catálogo verificado é um recorte manual (18 registros) e a verificação é de 20/12/2026.
+- **Não é prova absoluta** de que a empresa não tenha site: indica ausência de site conforme a fonte consultada na data.
 - Confirme os dados antes de qualquer contato/comercialização.
+- O Google Maps pode bloquear coletas automatizadas (captcha); o MazyOS depende do computador do responsável estar ligado.
 
-
-
-## Robô automático (novo)
-
-Além das duas abas manuais/ao vivo, o projeto agora tem um **robô automático** que consulta o OpenStreetMap (Overpass API) e gera a lista de empresas sem site.
-
-- **Script:** `scripts/atualizar-empresas-sem-site.mjs` (Node.js 20, sem dependências externas, usa `fetch` nativo).
-- **Saída:** `data/empresas-sem-site-osm.json` (carregado pela aba "Robô automático" do site).
-- **Cidades cobertas:** Itaquaquecetuba, Suzano, Poá, Ferraz de Vasconcelos, Arujá, Santa Isabel, Mogi das Cruzes, Guararema, Biritiba Mirim, Salesópolis.
-- **Critério:** elementos OSM com `name` e **sem** `website` e **sem** `contact:website`.
-- **Categorias focadas:** oficina/autopeças, clínica/saúde/médico/odonto/fisio, veterinária/pet shop, salão/beleza/barbearia/estética, advocacia/contabilidade/imobiliária/consultoria, academia/esportes, escola/curso/autoescola, assistência técnica/eletrônicos/celular/informática, hotel/pousada, restaurante/café/eventos (quando fizer sentido). **Excluídas por padrão:** padaria, mercado/supermercado, açougue, hortifruti, conveniência.
-- **Como funciona tecnicamente:** consulta Overpass por cidade (bounding box fixa aproximada, documentada no script), em requisições sequenciais com delay/timeout/retry e User-Agent identificável; deduplica por ID OSM; trata erro por cidade sem abortar tudo; salva JSON com metadados (`geradoEm`, fonte, critério, observação, cidades, total, avisos).
-
-### Como rodar manualmente
-
-**No GitHub Actions (recomendado):**
-1. Abra o repositório no GitHub.
-2. Vá em **Actions** → workflow **"Atualizar empresas sem site (OSM)"**.
-3. Clique em **Run workflow** (branch `main`).
-4. Se houver mudança no JSON, o workflow faz commit/push automaticamente.
-
-Também roda automaticamente por agendamento: **segundas e quintas, 08:15 UTC** (05:15 BRT) — veja o cron no workflow.
-
-**Localmente (teste):**
-```bash
-# teste limitado (recomendado para validar rápido)
-node scripts/atualizar-empresas-sem-site.mjs --cidades=Itaquaquecetuba,Poá
-
-# execução completa (todas as 10 cidades)
-node scripts/atualizar-empresas-sem-site.mjs
-```
-Opcional: variável `LIMIT_CITIES="Itaquaquecetuba,Poá"`.
-
-### Limites honestos do robô
-
-- **Não é IA mágica e não é "IA fixa dentro do site"**: é uma automação agendada (GitHub Actions) que consulta uma fonte de dados e atualiza um JSON.
-- **Sem Google / sem scraping**: usa apenas OpenStreetMap/Overpass (fonte grátis).
-- **"Sem site" não é prova absoluta**: significa apenas que não existe tag `website`/`contact:website` no OSM no momento da coleta. A empresa pode ter site/redes não cadastrados.
-- **OSM é incompleto/desatualizável**: podem faltar empresas, telefones, endereços ou horários; pode haver dados antigos.
-- **Cobertura geográfica aproximada**: as cidades usam bounding boxes fixas aproximadas (simples/auditáveis), podendo incluir bordas vizinhas ou deixar áreas rurais extremas de fora.
-- **Overpass é serviço público compartilhado**: pode falhar, ficar lento ou limitar requisições; o script usa delay/timeout/retry e registra avisos por cidade.
-- Confirme os dados antes de qualquer contato/comercialização.
-## Como publicar para obter `https://rastrear-empresas.github.io/`
-
-> **Atenção:** isso exige uma conta/organização no GitHub com o nome `rastrear-empresas` e ação autenticada. Este projeto NÃO foi publicado automaticamente.
-
-### Opção A — Organização (recomendado, bate com a URL desejada)
-1. Crie uma organização no GitHub com o nome exato: `rastrear-empresas`.
-   - Página de criação: https://github.com/organizations/plan (escolha o plano gratuito)
-2. Dentro dessa organização, crie um repositório público com o nome exato: `rastrear-empresas.github.io`.
-3. Envie estes arquivos para a branch `main` (raiz do repositório).
-4. Ative o GitHub Pages: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `/ (root)`**.
-5. Aguarde a publicação. A URL ficará: `https://rastrear-empresas.github.io/`.
-
-### Opção B — Conta de usuário
-Se você criar uma conta de usuário chamada `rastrear-empresas` (em vez de organização), o passo a passo é o mesmo: repo `rastrear-empresas.github.io` na conta `rastrear-empresas`.
-
-## Comandos git (exemplo)
-Execute na pasta deste projeto (`rastrear-empresas-site`):
-
-```bash
-git init
-git add .
-git commit -m "Publica site Rastrear Empresas sem Site"
-git branch -M main
-git remote add origin https://github.com/rastrear-empresas/rastrear-empresas.github.io.git
-git push -u origin main
-```
-
-Se o repositório já existir remoto, ajuste o `remote` conforme necessário.
-
-## Estrutura
-- `index.html` — site completo (HTML + CSS + JS inline), com as duas abas/modos.
+## Proteção e estrutura
+- `index.html` — casca pública (tela de chave). O app fica cifrado em `data/app.enc.json` (AES-256-GCM).
+- `admin/` — painel de administração de chaves (`/admin/`), protegido por login Firebase Auth.
+- `mazyos.json` — endereço HTTPS atual do MazyOS (túnel). É lido pela casca ao desbloquear e injetado no app.
+- `firestore.rules`, `firebase.json`, `.firebaserc` — configuração do Firebase/Firestore (projeto `rastrear-empresas-sem-si-7cb23`).
+- `data/` — `app.enc.json`, `admin-config.json` (gerados pelo build protegido).
 - `.nojekyll` — desativa o processamento Jekyll no GitHub Pages.
-- `README.md` — este arquivo.
+
+## Manutenção local (fora do site)
+- `.opencode/site-protegido/source-app.html` — fonte do app (editar aqui e rodar `node .opencode/site-protegido/build.mjs`).
+- `.opencode/site-protegido/shell.html` — fonte da casca pública.
+- `.opencode/mazyos-integracao/` — MazyOS compilado para Windows, proxy local, túnel e scripts de apoio.
+  - Iniciar tudo: `.opencode/mazyos-integracao/local/Iniciar MazyOS (site).cmd`
+  - Endereço do túnel: `.opencode/mazyos-integracao/local/tunnel-url.txt`
+  - Ao iniciar, o script tenta publicar o endereço novo em `mazyos.json` no GitHub.
 
 ## Privacidade
-A geolocalização é usada apenas no navegador quando você clica em "Usar minha localização". O projeto não tem backend próprio; as consultas ao vivo vão diretamente para a Overpass API (OSM).
+O site é estático e não envia dados a servidor próprio. A busca ao vivo roda na ferramenta MazyOS embutida (hospedada pelo responsável), que consulta o Google Maps e serviços públicos do OpenStreetMap (tiles/Nominatim).
 
 ## Fontes
-- OpenStreetMap: https://www.openstreetmap.org/ (ODbL)
-- Overpass API: https://overpass-api.de/
-- Catálogo verificado: conferência manual no Google Maps em 20/12/2026 (18 registros, sem botão "Site").
+- MazyOS Scraper: https://github.com/vagnermazzeo/mazyos-scraper (MIT; fork de https://github.com/gosom/google-maps-scraper)
+- Catálogo verificado: conferência/rechecagem manual e web em 28–31/12/2026.
